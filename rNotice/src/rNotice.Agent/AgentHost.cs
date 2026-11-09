@@ -1055,11 +1055,11 @@ internal sealed partial class AgentHost(Application app) : IDisposable
     /// P, the right-click menu, a drag from Intake, the alert's Plan button — so they all behave
     /// the same. Cancel changes nothing.
     /// </summary>
-    public void Plan(Guid id, Window? owner)
+    public bool Plan(Guid id, Window? owner)
     {
-        if (_store.Get(id) is not { } item) return;
+        if (_store.Get(id) is not { } item) return false;
 
-        if (ShowPlanDialog(item, except: id, owner) is not { } dialog) return;
+        if (ShowPlanDialog(item, except: id, owner) is not { } dialog) return false;
 
         // A title changed in the dialog is yours from now on, and its Outlook event is renamed.
         if (Retitled(item, dialog).Title is var title && title != item.Title) SetTitle(id, title);
@@ -1069,6 +1069,7 @@ internal sealed partial class AgentHost(Application app) : IDisposable
             dialog.Promote, dialog.Promote ? _settings.PlanAlertLeadMinutes : 0));
         if (dialog.StartUtc is { } start)
             Log.Info($"'{item.Title}' planned for {Display.Time(start)}, {dialog.Minutes} min");
+        return true;
     }
 
     /// <summary>
@@ -1374,20 +1375,21 @@ internal sealed partial class AgentHost(Application app) : IDisposable
         Update(id, i => i with { JoinedUtc = DateTimeOffset.UtcNow });
     }
 
-    /// <summary>The alert's "Rebook in" choices. The item's own current slot counts as free.</summary>
-    public IReadOnlyList<RebookChoice> RebookChoices(Guid id) =>
-        Rebook.Choices(DateTimeOffset.UtcNow, PlanningHours(DateTimeOffset.UtcNow), BlockedTime(except: id).ToList());
-
     /// <summary>
-    /// Plans the item into the chosen slot. A plan already on your Outlook calendar stays there
-    /// (its event moves); a new one follows <c>promoteByDefault</c>, as a drag does.
+    /// The pop-up's Rebook: the Plan window, as P does. You've just dealt with the pop-up, so a
+    /// new time whose pop-up is already due (now, or within the minute) doesn't bring it straight
+    /// back. False when cancelled.
     /// </summary>
-    public void RebookAt(Guid id, RebookChoice choice)
+    public bool RebookFromPopup(Guid id, Window? owner)
     {
-        if (_store.Get(id) is not { } item) return;
-        var promote = item.Stage == Stage.Planned && item.PlannedStartUtc is not null ? item.PromoteToCalendar : _settings.PromoteByDefault;
-        Update(id, i => i.StopWork(DateTimeOffset.UtcNow).Plan(choice.StartUtc, choice.Minutes, promote, promote ? _settings.PlanAlertLeadMinutes : 0));
-        Log.Info($"'{item.Title}' booked for {Display.Time(choice.StartUtc)}, {choice.Minutes} min (from the alert)");
+        if (!Plan(id, owner)) return false;
+        var now = DateTimeOffset.UtcNow;
+        if (_store.Get(id) is { } item && _scheduler.PopUpAt(item) is { } at && at <= now)
+        {
+            _store.Save(Scheduler.MarkFired(item, now), now);
+            Changed?.Invoke();
+        }
+        return true;
     }
 
     public void Snooze(Guid id) =>
@@ -1436,10 +1438,10 @@ internal sealed partial class AgentHost(Application app) : IDisposable
     /// at the meeting's own and can be changed. Choosing a time and pressing Move is the
     /// confirmation, as on the alert.
     /// </summary>
-    public void MoveMeeting(Guid id, Window? owner)
+    public bool MoveMeeting(Guid id, Window? owner)
     {
-        if (_store.Get(id) is not { Source: Source.Calendar } item) return;
-        if (_meetingEvents.FirstOrDefault(e => e.Id == item.SourceId) is not { IsOrganizer: true, IsAllDay: false } ev) return;
+        if (_store.Get(id) is not { Source: Source.Calendar } item) return false;
+        if (_meetingEvents.FirstOrDefault(e => e.Id == item.SourceId) is not { IsOrganizer: true, IsAllDay: false } ev) return false;
 
         var minutes = (int)Math.Round((ev.EndUtc - ev.StartUtc).TotalMinutes);
         var hours = PlanningHours(DateTimeOffset.UtcNow);
@@ -1462,8 +1464,9 @@ internal sealed partial class AgentHost(Application app) : IDisposable
             dialog.WindowStartupLocation = WindowStartupLocation.CenterScreen;
             dialog.Topmost = true;
         }
-        if (dialog.ShowDialog() != true || dialog.StartUtc is not { } start) return;
+        if (dialog.ShowDialog() != true || dialog.StartUtc is not { } start) return false;
         MoveMeetingTo(id, start, dialog.Minutes);
+        return true;
     }
 
     private async void MoveMeetingTo(Guid id, DateTimeOffset startUtc, int minutes)

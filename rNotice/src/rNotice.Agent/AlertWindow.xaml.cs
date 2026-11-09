@@ -191,47 +191,23 @@ public partial class AlertWindow : Window
         Reload();
     }
 
-    // ── Rebook in ───────────────────────────────────────────────────────────────────────────
-
-    private sealed record RebookOption(RebookChoice Choice, string Text)
-    {
-        public override string ToString() => Text;
-    }
-
-    private void OnRebookLoaded(object sender, RoutedEventArgs e) => FillRebook((ComboBox)sender);
-
-    /// <summary>Fresh choices every time it opens: the calendar may have changed since.</summary>
-    private void OnRebookOpened(object? sender, EventArgs e) => FillRebook((ComboBox)sender!);
+    // ── Rebook ──────────────────────────────────────────────────────────────────────────────
 
     /// <summary>
-    /// Refills the choices, keeping the one you'd picked if it's still on offer; otherwise the
-    /// first — next free, 30 min — so Book works in one click.
+    /// The Plan window, to pick the new time: a task is re-planned, a meeting you organise is
+    /// moved in Outlook. Cancel leaves it here.
     /// </summary>
-    private void FillRebook(ComboBox box)
-    {
-        var kept = (box.SelectedItem as RebookOption)?.Choice;
-        var id = (Guid)box.Tag;
-        var meeting = _views.FirstOrDefault(v => v.Id == id)?.IsMeeting == true;
-        var options = (meeting ? _host.MeetingRebookChoices(id) : _host.RebookChoices(id))
-            .Select(c => new RebookOption(c, Describe(c))).ToList();
-        box.ItemsSource = options;
-        box.SelectedIndex = Math.Max(0, options.FindIndex(o => o.Choice == kept));
-        box.IsEnabled = options.Count > 0;
-    }
-
-    /// <summary>Books what the dropdown shows. Choosing in the dropdown alone books nothing.</summary>
-    private void OnRebookBook(object sender, RoutedEventArgs e)
+    private void OnRebook(object sender, RoutedEventArgs e)
     {
         var id = IdOf(sender);
-        var box = ((FrameworkElement)sender).Parent is Panel panel ? panel.Children.OfType<ComboBox>().FirstOrDefault() : null;
-        if (box?.SelectedItem is not RebookOption option) return;
-        // A meeting moves in Outlook, so everyone invited is told; a task is re-planned.
-        if (_views.FirstOrDefault(v => v.Id == id)?.IsMeeting == true) _host.RebookMeeting(id, option.Choice);
-        else _host.RebookAt(id, option.Choice);
+        var meeting = _views.FirstOrDefault(v => v.Id == id)?.IsMeeting == true;
+        var rebooked = meeting ? _host.MoveMeeting(id, this) : _host.RebookFromPopup(id, this);
+        if (!rebooked) return;
         _shown.Remove(id);
         Reload();
     }
 
+    /// <summary>A meeting's slot, as the queue's Rebook menu lists it.</summary>
     internal static string Describe(RebookChoice c)
     {
         var start = c.StartUtc.ToLocalTime();

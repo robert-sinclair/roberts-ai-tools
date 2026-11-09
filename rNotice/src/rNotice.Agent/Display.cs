@@ -166,8 +166,8 @@ public sealed class ItemView(Item item) : System.ComponentModel.INotifyPropertyC
     public bool CanRebook => IsMeeting ? CanRebookMeeting : Item.IsOpen;
 
     public string RebookTip => IsMeeting
-        ? CanRebookMeeting ? "Moves the meeting in Outlook. Everyone invited gets the update." : "Only a meeting you organise can be moved"
-        : "Next free slot, an hour or more later, or first thing next working day, clear of meetings and other plans";
+        ? CanRebookMeeting ? "Pick a new time. The meeting moves in Outlook and everyone invited gets the update." : "Only a meeting you organise can be moved"
+        : "Opens the Plan window to pick a new time";
 
     public string OpenTip => HasSource ? OpenLabel : "Made in rNotice: there's nothing to open";
 

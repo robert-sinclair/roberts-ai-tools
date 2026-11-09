@@ -1423,6 +1423,14 @@ Nothing is selected while the tab is open, so **P**, **C**, **Del** and the rest
 act on — and the detail pane isn't showing an item you can't see. Typing was already safe: the key
 handler ignores keys raised from an editable text box.
 
+**The pop-up's Rebook opens the Plan window (0.12.2, 2026-11-09).** Asked by Robert. The
+dropdown of quick slots is gone: **Rebook…** opens the Plan window for a task, or the Move
+window for a meeting you organise. Cancel leaves the pop-up as it was. Why: at T−1 the first quick
+slot, "Next free", was the task's own slot, since its current slot counts as free. Booking it
+re-planned the task into the same slot, which cleared its fired mark, so it popped straight back.
+A task re-planned from the pop-up whose pop-up is already due (it starts within the minute) is
+marked fired, so it doesn't come back. The queue's Rebook submenu for meetings is unchanged.
+
 **"Not a task" closes at 80% (0.12.1, 2026-11-09).** Asked by Robert. An N0 from the routine
 with confidence 80 or more now goes straight to Done ("Routine: not a task (87%)"). It was 95.
 Under 80 it stays in Intake as P4, silent. The routine's prompt is unchanged: it still asks for

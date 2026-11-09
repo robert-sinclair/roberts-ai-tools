@@ -52,13 +52,8 @@
                     </StackPanel>
                     <Button Content="Mark done" Tag="{Binding Id}" Click="OnDone" Style="{StaticResource MeetingButton}"
                             ToolTip="Done in rNotice" />
-                    <StackPanel Orientation="Horizontal" Margin="0,0,12,10" IsEnabled="{Binding CanRebook}"
-                                ToolTip="{Binding RebookTip}" ToolTipService.ShowOnDisabled="True">
-                        <ComboBox Tag="{Binding Id}" MinWidth="280" FontSize="15" VerticalContentAlignment="Center"
-                                  Loaded="OnRebookLoaded" DropDownOpened="OnRebookOpened" />
-                        <Button Content="Rebook" Tag="{Binding Id}" Click="OnRebookBook" Style="{StaticResource MeetingButton}"
-                                Margin="8,0,0,0" />
-                    </StackPanel>
+                    <Button Content="Rebook…" Tag="{Binding Id}" Click="OnRebook" Style="{StaticResource MeetingButton}"
+                            IsEnabled="{Binding CanRebook}" ToolTip="{Binding RebookTip}" ToolTipService.ShowOnDisabled="True" />
                     <Button Content="{Binding OpenLabel}" Tag="{Binding Id}" Click="OnOpen" Style="{StaticResource MeetingButton}"
                             IsEnabled="{Binding HasSource}" ToolTip="{Binding OpenTip}" ToolTipService.ShowOnDisabled="True" />
                     <Button Content="Follow up" Tag="{Binding Id}" Click="OnFollowUp" Style="{StaticResource MeetingButton}"
