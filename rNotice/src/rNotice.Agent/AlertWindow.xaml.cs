@@ -207,19 +207,13 @@ public partial class AlertWindow : Window
         Reload();
     }
 
-    /// <summary>A meeting's slot, as the queue's Rebook menu lists it.</summary>
-    internal static string Describe(RebookChoice c)
+    /// <summary>Unplanned, off your Outlook calendar, and back in Intake.</summary>
+    private void OnBackToIntake(object sender, RoutedEventArgs e)
     {
-        var start = c.StartUtc.ToLocalTime();
-        var end = start.AddMinutes(c.Minutes);
-        var when = start.Date == DateTime.Today ? $"{start:HH:mm}–{end:HH:mm}" : $"{start:ddd} {start:HH:mm}–{end:HH:mm}";
-        var kind = c.Kind switch
-        {
-            RebookKind.NextFree => "Next free",
-            RebookKind.HourLater => "1 h+ later",
-            _ => "Tomorrow"
-        };
-        return $"{kind} · {when} ({(c.Minutes == 60 ? "1 h" : $"{c.Minutes} min")})";
+        var id = IdOf(sender);
+        _host.BackToIntake(id);
+        _shown.Remove(id);
+        Reload();
     }
 
     // ── Moving a meeting, and following one up ──────────────────────────────────────────────

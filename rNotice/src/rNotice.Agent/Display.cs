@@ -169,6 +169,12 @@ public sealed class ItemView(Item item) : System.ComponentModel.INotifyPropertyC
         ? CanRebookMeeting ? "Pick a new time. The meeting moves in Outlook and everyone invited gets the update." : "Only a meeting you organise can be moved"
         : "Opens the Plan window to pick a new time";
 
+    public bool CanSendBack => !IsMeeting && Item.IsOpen;
+
+    public string SendBackTip => IsMeeting
+        ? "A meeting stays on the calendar: Rebook moves it"
+        : "Unplans it, takes it off your Outlook calendar, and puts it back in Intake";
+
     public string OpenTip => HasSource ? OpenLabel : "Made in rNotice: there's nothing to open";
 
     public void Tick()
@@ -224,8 +230,6 @@ public sealed class ItemView(Item item) : System.ComponentModel.INotifyPropertyC
         }
     }
 
-    /// <summary>The alert's slot picker: "Rebook in" for a planned task, "Book in" otherwise.</summary>
-    public string RebookLabel => Item.Stage == Stage.Planned && Item.PlannedStartUtc is not null ? "Rebook in:" : "Book in:";
 
     /// <summary>rNotice left a note on it — why a plan came back to Intake, for instance.</summary>
     public bool HasNote => !string.IsNullOrWhiteSpace(Item.Note);

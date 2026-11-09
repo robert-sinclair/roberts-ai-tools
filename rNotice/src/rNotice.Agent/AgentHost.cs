@@ -1380,6 +1380,22 @@ internal sealed partial class AgentHost(Application app) : IDisposable
     /// new time whose pop-up is already due (now, or within the minute) doesn't bring it straight
     /// back. False when cancelled.
     /// </summary>
+    /// <summary>
+    /// Unplans a task: back to Intake with no time. Its Outlook event, if it has one, is deleted
+    /// on the way (the promotion pass removes an event whose plan is gone). Marked fired so the
+    /// old slot doesn't pop up.
+    /// </summary>
+    public void BackToIntake(Guid id)
+    {
+        var now = DateTimeOffset.UtcNow;
+        Update(id, i => i.Source == Source.Calendar ? i : i.StopWork(now) with
+        {
+            Stage = Stage.Intake, PlannedStartUtc = null, PlannedMinutes = null, FireAtUtc = null,
+            LastFiredUtc = now, SnoozedUntilUtc = null, Note = null, NoteLink = null
+        });
+        Log.Info($"'{_store.Get(id)?.Title}' sent back to Intake from the pop-up");
+    }
+
     public bool RebookFromPopup(Guid id, Window? owner)
     {
         if (!Plan(id, owner)) return false;
@@ -1407,27 +1423,6 @@ internal sealed partial class AgentHost(Application app) : IDisposable
         _meetingEvents.FirstOrDefault(e => e.Id == item.SourceId) is { IsOrganizer: true, IsAllDay: false } ev
             ? (int)Math.Round((ev.EndUtc - ev.StartUtc).TotalMinutes)
             : 0;
-
-    /// <summary>
-    /// Where a meeting could move to: the same rules as a task's Rebook, at the meeting's own
-    /// length, with its current slot counted as free.
-    /// </summary>
-    public IReadOnlyList<RebookChoice> MeetingRebookChoices(Guid id)
-    {
-        var minutes = MeetingRebookMinutes(id);
-        if (minutes <= 0) return [];
-        var eventId = _store.Get(id)?.SourceId;
-        return Rebook.Choices(DateTimeOffset.UtcNow, PlanningHours(DateTimeOffset.UtcNow),
-            BlockedTime(except: id, exceptEventId: eventId).ToList(), [minutes]);
-    }
-
-    /// <summary>
-    /// Moves the meeting itself — a write to the real Outlook event, which sends an update to
-    /// everyone invited. Picking a slot and pressing Rebook are the two deliberate steps; there
-    /// is no further confirmation. The item follows on the next calendar read, which is asked
-    /// for straight away rather than waited out.
-    /// </summary>
-    public void RebookMeeting(Guid id, RebookChoice choice) => MoveMeetingTo(id, choice.StartUtc, choice.Minutes);
 
     /// <summary>A meeting rNotice can move: one you organise, not all-day, in the calendar read.</summary>
     public bool CanMoveMeeting(Guid id) => MeetingRebookMinutes(id) > 0;

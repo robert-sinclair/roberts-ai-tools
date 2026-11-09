@@ -1423,6 +1423,14 @@ Nothing is selected while the tab is open, so **P**, **C**, **Del** and the rest
 act on — and the detail pane isn't showing an item you can't see. Typing was already safe: the key
 handler ignores keys raised from an editable text box.
 
+**Back to Intake on the pop-up; no more quick slots (0.12.3, 2026-11-09).** Asked by Robert.
+- The pop-up has a **Back to Intake** button for a task. It unplans the task, puts it in Intake
+  with no time, and deletes its Outlook event if it has one (the promotion pass removes an event
+  whose plan is gone). Greyed out for a meeting.
+- The "Next free / 1 h+ later / Tomorrow" quick slots are gone everywhere: the queue's meeting
+  **Rebook** submenu is removed. **Move meeting…** (P) and the pop-up's **Rebook…** both open the
+  window to pick a time. `Rebook.cs` and its tests are deleted.
+
 **The pop-up's Rebook opens the Plan window (0.12.2, 2026-11-09).** Asked by Robert. The
 dropdown of quick slots is gone: **Rebook…** opens the Plan window for a task, or the Move
 window for a meeting you organise. Cancel leaves the pop-up as it was. Why: at T−1 the first quick

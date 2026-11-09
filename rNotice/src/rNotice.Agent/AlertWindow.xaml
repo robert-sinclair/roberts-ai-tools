@@ -54,6 +54,8 @@
                             ToolTip="Done in rNotice" />
                     <Button Content="Rebook…" Tag="{Binding Id}" Click="OnRebook" Style="{StaticResource MeetingButton}"
                             IsEnabled="{Binding CanRebook}" ToolTip="{Binding RebookTip}" ToolTipService.ShowOnDisabled="True" />
+                    <Button Content="Back to Intake" Tag="{Binding Id}" Click="OnBackToIntake" Style="{StaticResource MeetingButton}"
+                            IsEnabled="{Binding CanSendBack}" ToolTip="{Binding SendBackTip}" ToolTipService.ShowOnDisabled="True" />
                     <Button Content="{Binding OpenLabel}" Tag="{Binding Id}" Click="OnOpen" Style="{StaticResource MeetingButton}"
                             IsEnabled="{Binding HasSource}" ToolTip="{Binding OpenTip}" ToolTipService.ShowOnDisabled="True" />
                     <Button Content="Follow up" Tag="{Binding Id}" Click="OnFollowUp" Style="{StaticResource MeetingButton}"

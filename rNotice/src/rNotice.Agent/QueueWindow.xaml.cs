@@ -893,10 +893,6 @@ public partial class QueueWindow : Window
             if (_host.CanMoveMeeting(item.Id))
             {
                 menu.Items.Add(Entry("Move meeting…", "P", () => _host.MoveMeeting(item.Id, this)));
-                var rebook = new MenuItem { Header = "Rebook" };
-                foreach (var choice in _host.MeetingRebookChoices(item.Id))
-                    rebook.Items.Add(Entry(AlertWindow.Describe(choice), "", () => _host.RebookMeeting(item.Id, choice)));
-                if (rebook.Items.Count > 0) menu.Items.Add(rebook);
             }
             else
                 // Graph only lets the organiser move a meeting; say so rather than hide it.
