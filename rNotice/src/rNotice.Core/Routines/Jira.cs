@@ -23,8 +23,9 @@ public sealed record JiraSnapshot(DateTimeOffset FetchedUtc, string Jql, IReadOn
 public sealed record JiraGroup(string Priority, IReadOnlyList<JiraTicket> Tickets);
 
 /// <summary>
-/// The pure half of the Jira tab (build step 12, ROUTINE-JIRA.md). rNotice never talks to Jira:
-/// it fires the Jira routine with a JQL filter, the routine reads Jira with its Atlassian
+/// The pure half of the Jira tab (build step 12, ROUTINE-JIRA.md). The tickets come straight from
+/// Jira with your API token (<see cref="JiraClient"/>, 0.13.0), or, without one, from the Jira
+/// routine: rNotice fires it with a JQL filter, the routine reads Jira with its Atlassian
 /// connector and writes <c>&lt;requestId&gt;.json</c> to OneDrive, and rNotice reads that.
 ///
 /// Read only, both ways. Planning a ticket makes an rNotice item and writes nothing to Jira, and
@@ -38,8 +39,11 @@ public static class Jira
     /// <summary>A request with no result after this is given up on.</summary>
     public static readonly TimeSpan Timeout = TimeSpan.FromMinutes(15);
 
-    /// <summary>Opening the tab asks again once the list is this old.</summary>
+    /// <summary>Opening the tab asks the routine again once the list is this old.</summary>
     public static readonly TimeSpan Stale = TimeSpan.FromMinutes(30);
+
+    /// <summary>Reading Jira directly is one quick call, so the list is refreshed sooner.</summary>
+    public static readonly TimeSpan StaleDirect = TimeSpan.FromMinutes(5);
 
     private static readonly Regex Key = new(@"^[A-Z][A-Z0-9_]{0,19}-[0-9]{1,9}$", RegexOptions.CultureInvariant);
 
@@ -85,17 +89,15 @@ public static class Jira
             foreach (var t in list.EnumerateArray())
             {
                 if (tickets.Count >= MaxTickets) break;
-                if (t.ValueKind != JsonValueKind.Object || Str(t, "key") is not { } key || !IsKey(key) ||
-                    Str(t, "summary") is not { } summary ||
-                    !DateTimeOffset.TryParse(Str(t, "created"), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var created))
+                if (t.ValueKind != JsonValueKind.Object ||
+                    Ticket(Str(t, "key"), Str(t, "summary"), Str(t, "created"), Str(t, "status"), Str(t, "priority"),
+                        Str(t, "assignee"), Str(t, "type")) is not { } ticket)
                 {
                     skipped++;
                     continue;
                 }
-                if (tickets.Any(x => x.Key == key)) continue;
-                tickets.Add(new JiraTicket(key, TextMatch.Truncate(summary.Replace('\n', ' '), 200)!,
-                    Short(Str(t, "status")), Short(Str(t, "priority")), Short(Str(t, "assignee")),
-                    created.ToUniversalTime(), Short(Str(t, "type"))));
+                if (tickets.Any(x => x.Key == ticket.Key)) continue;
+                tickets.Add(ticket);
             }
             return (id, tickets, skipped);
         }
@@ -104,8 +106,22 @@ public static class Jira
             error = $"not valid JSON ({ex.Message})";
             return null;
         }
+    }
 
-        static string? Short(string? s) => TextMatch.Truncate(s, 60);
+    /// <summary>
+    /// One ticket, checked, from the routine or straight from Jira: a valid key, a summary and a
+    /// created date, or null. Text is cut to length.
+    /// </summary>
+    public static JiraTicket? Ticket(string? key, string? summary, string? created, string? status, string? priority,
+        string? owner, string? type)
+    {
+        if (!IsKey(key) || string.IsNullOrWhiteSpace(summary) ||
+            !DateTimeOffset.TryParse(created, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var when))
+            return null;
+        return new JiraTicket(key!, TextMatch.Truncate(summary.Trim().Replace('\n', ' '), 200)!,
+            Short(status), Short(priority), Short(owner), when.ToUniversalTime(), Short(type));
+
+        static string? Short(string? s) => string.IsNullOrWhiteSpace(s) ? null : TextMatch.Truncate(s.Trim(), 60);
     }
 
     /// <summary>

@@ -7,6 +7,10 @@ owner shown. You can plan a ticket like anything else.
 **Read only, both ways.** Planning a ticket makes an rNotice item and writes nothing to Jira.
 Marking that item Done closes the rNotice item only. The ticket is untouched.
 
+**Since 0.13.0 this routine is the fallback.** With a Jira API token set in Dev view → Jira,
+rNotice reads the filter straight from Jira and this routine isn't used. Set up the routine only
+if a token isn't an option.
+
 ## The flow
 
 ```

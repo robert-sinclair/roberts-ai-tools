@@ -1423,6 +1423,24 @@ Nothing is selected while the tab is open, so **P**, **C**, **Del** and the rest
 act on — and the detail pane isn't showing an item you can't see. Typing was already safe: the key
 handler ignores keys raised from an editable text box.
 
+**Jira read directly with an API token (0.13.0, 2026-11-16).** Asked by Robert: the Jira
+routine was never set up, and a direct read is simpler.
+- **Setup:** tray → Dev view → **Jira**: your Atlassian email and an API token from
+  id.atlassian.com. **Save and check** stores both encrypted with DPAPI and reads the filter once,
+  so a wrong token shows at once. A scoped token with only `read:jira-work` is enough.
+- **The call:** one, the issue search (`POST /rest/api/3/search/jql`), with Basic auth, 100 per
+  page, up to 200 tickets. A classic token works at the site address. A scoped token only works
+  through Atlassian's gateway (`api.atlassian.com/ex/jira/<cloudId>`), so if the site refuses
+  (401/403), rNotice reads the cloud ID from the site's public `/_edge/tenant_info` and tries
+  the gateway. Whichever works is remembered.
+- **Where the token goes:** only to an `https://….atlassian.net` site and the gateway. The site
+  comes from `jiraUrl` and is checked before anything is sent.
+- **When:** as before, only when you open the tab or press Refresh. With a token, the list goes
+  stale after 5 minutes rather than 30, since a read is one quick call. No background polling.
+- **Read only:** nothing is written to Jira, as for the routine.
+- **IT:** this is a new read from Robert's machine. It's his own token, read-only, for one filter.
+- The **Jira routine** stays as the fallback and is used only when no token is set.
+
 **Back to Intake on the pop-up; no more quick slots (0.12.3, 2026-11-09).** Asked by Robert.
 - The pop-up has a **Back to Intake** button for a task. It unplans the task, puts it in Intake
   with no time, and deletes its Outlook event if it has one (the promotion pass removes an event

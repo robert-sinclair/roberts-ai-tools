@@ -25,6 +25,7 @@ public partial class DevViewWindow : Window
         Closed += (_, _) => _clock.Stop();
         RoutineUrl.Text = _host.RoutineFireUrl ?? "";
         JiraRoutineUrl.Text = _host.JiraRoutineFireUrl ?? "";
+        JiraEmail.Text = _host.JiraEmail;
         Render();
     }
 
@@ -113,7 +114,9 @@ public partial class DevViewWindow : Window
             : "Not set up: paste the fire URL and token below.";
         RoutineLast.Text = $"{r.Last}\nCase map: {r.CasesKnown} case(s) known. {r.CaseLookup}.";
 
-        JiraRoutineStatus.Text = _host.JiraRoutineConfigured ? $"Set up. {_host.JiraStatus}." : "Not set up: paste the fire URL and token below.";
+        JiraDirectStatus.Text = _host.JiraDirect ? $"Set up. {_host.JiraStatus}." : $"Not set up: enter your email and an API token for {_host.JiraSite}.";
+        JiraRoutineStatus.Text = _host.JiraDirect ? "Not used: the API token above is set."
+            : _host.JiraRoutineConfigured ? $"Set up. {_host.JiraStatus}." : "Not set up: paste the fire URL and token below.";
         JiraRoutineLast.Text = _host.JiraLast;
     }
 
@@ -122,6 +125,31 @@ public partial class DevViewWindow : Window
         var error = _host.SetJiraRoutine(JiraRoutineUrl.Text, JiraRoutineToken.Password);
         JiraRoutineResult.Text = error ?? "Saved.";
         if (error is null) JiraRoutineToken.Clear();
+    }
+
+    private async void OnSaveJiraToken(object sender, RoutedEventArgs e)
+    {
+        JiraSaveButton.IsEnabled = false;
+        JiraTokenResult.Text = "Checking with Jira…";
+        try
+        {
+            var error = await _host.SetJiraTokenAsync(JiraEmail.Text, JiraApiToken.Password);
+            JiraTokenResult.Text = error is null
+                ? $"Saved. {_host.JiraTickets?.Tickets.Count ?? 0} ticket(s) read."
+                : _host.JiraDirect ? $"Saved, but: {error}" : error;
+            if (_host.JiraDirect) JiraApiToken.Clear();
+        }
+        finally
+        {
+            JiraSaveButton.IsEnabled = true;
+        }
+    }
+
+    private void OnClearJiraToken(object sender, RoutedEventArgs e)
+    {
+        _host.ClearJiraToken();
+        JiraApiToken.Clear();
+        JiraTokenResult.Text = "Removed.";
     }
 
     private void OnClearJiraRoutine(object sender, RoutedEventArgs e)

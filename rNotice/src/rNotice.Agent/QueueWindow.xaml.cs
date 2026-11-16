@@ -257,7 +257,7 @@ public partial class QueueWindow : Window
     {
         JiraStatusText.Text = _host.JiraStatus;
         JiraStatusText.ToolTip = string.IsNullOrEmpty(_host.JiraLast) ? null : _host.JiraLast;
-        JiraRefreshButton.IsEnabled = _host.JiraRoutineConfigured && !_host.JiraAsking;
+        JiraRefreshButton.IsEnabled = _host.JiraConfigured && !_host.JiraAsking;
 
         var selected = (JiraList.SelectedItem as JiraRow)?.Key;
         var now = DateTimeOffset.UtcNow;
