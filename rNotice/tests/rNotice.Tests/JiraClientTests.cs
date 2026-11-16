@@ -131,3 +131,43 @@ public class JiraClientTests
         Assert.Empty(fake.Requests);
     }
 }
+
+public class JiraDescriptionTests
+{
+    private static System.Text.Json.JsonElement Json(string s) => System.Text.Json.JsonDocument.Parse(s).RootElement;
+
+    [Fact]
+    public void A_document_description_becomes_plain_text()
+    {
+        var adf = Json("""
+            {"type":"doc","version":1,"content":[
+              {"type":"heading","attrs":{"level":2},"content":[{"type":"text","text":"Problem"}]},
+              {"type":"paragraph","content":[{"type":"text","text":"Login fails for "},{"type":"mention","attrs":{"text":"@Jane Doe"}},
+                 {"type":"hardBreak"},{"type":"text","text":"since Monday."}]},
+              {"type":"bulletList","content":[
+                 {"type":"listItem","content":[{"type":"paragraph","content":[{"type":"text","text":"one"}]}]},
+                 {"type":"listItem","content":[{"type":"paragraph","content":[{"type":"text","text":"two"}]}]}]},
+              {"type":"paragraph","content":[{"type":"inlineCard","attrs":{"url":"https://example.com/x"}}]}
+            ]}
+            """);
+
+        Assert.Equal("Problem\nLogin fails for @Jane Doe\nsince Monday.\n• one\n• two\nhttps://example.com/x",
+            rNotice.Core.Routines.JiraClient.PlainText(adf));
+    }
+
+    [Fact]
+    public void No_description_is_null() =>
+        Assert.Null(rNotice.Core.Routines.JiraClient.PlainText(Json("null")));
+
+    [Fact]
+    public void A_long_description_is_cut_and_shown_when_planning()
+    {
+        var ticket = rNotice.Core.Routines.Jira.Ticket("SAASK-1", "Sum", "2026-11-02T09:15:00Z", "To Do", null, "Jane", "Task",
+            new string('x', 5000))!;
+
+        Assert.Equal(rNotice.Core.Routines.Jira.MaxDescription + 1, ticket.Description!.Length);   // and the ellipsis
+        var item = rNotice.Core.Routines.Jira.From(ticket, "https://bravura-security.atlassian.net", DateTimeOffset.UtcNow);
+        Assert.Contains("xxxx", item.Snippet);
+        Assert.StartsWith("Task · To Do · Owner: Jane", item.Snippet);
+    }
+}

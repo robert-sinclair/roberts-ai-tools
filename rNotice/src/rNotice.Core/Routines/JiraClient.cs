@@ -29,7 +29,7 @@ public sealed class JiraClient(HttpClient http)
     private const string Gateway = "https://api.atlassian.com/ex/jira/";
     private const int PageSize = 100;
 
-    private static readonly string[] Fields = ["summary", "status", "priority", "assignee", "created", "issuetype"];
+    private static readonly string[] Fields = ["summary", "status", "priority", "assignee", "created", "issuetype", "description"];
 
     private readonly HttpClient _http = http;
 
@@ -150,7 +150,66 @@ public sealed class JiraClient(HttpClient http)
         if (issue.ValueKind != JsonValueKind.Object || !issue.TryGetProperty("fields", out var f) || f.ValueKind != JsonValueKind.Object)
             return null;
         return Jira.Ticket(Str(issue, "key"), Str(f, "summary"), Created(Str(f, "created")),
-            Name(f, "status", "name"), Name(f, "priority", "name"), Name(f, "assignee", "displayName"), Name(f, "issuetype", "name"));
+            Name(f, "status", "name"), Name(f, "priority", "name"), Name(f, "assignee", "displayName"), Name(f, "issuetype", "name"),
+            f.TryGetProperty("description", out var d) ? PlainText(d) : null);
+    }
+
+    /// <summary>
+    /// A description as plain text. API v3 sends it as an Atlassian Document Format tree; the text
+    /// is its <c>text</c> nodes, with a line break after each block and a bullet before each list
+    /// item. Mentions, emoji and links keep their visible text. A plain string is taken as it is.
+    /// </summary>
+    internal static string? PlainText(JsonElement description)
+    {
+        if (description.ValueKind == JsonValueKind.String) return description.GetString();
+        if (description.ValueKind != JsonValueKind.Object) return null;
+
+        var text = new StringBuilder();
+        Walk(description, text);
+        var flat = Regex.Replace(text.ToString().Replace("\r", ""), @"[ \t]+\n", "\n");
+        flat = Regex.Replace(flat, @"\n{3,}", "\n\n").Trim();
+        return flat.Length > 0 ? flat : null;
+
+        static void Walk(JsonElement node, StringBuilder text)
+        {
+            if (node.ValueKind != JsonValueKind.Object) return;
+            var type = node.TryGetProperty("type", out var t) && t.ValueKind == JsonValueKind.String ? t.GetString() : null;
+            var attrs = node.TryGetProperty("attrs", out var a) && a.ValueKind == JsonValueKind.Object ? a : default;
+
+            switch (type)
+            {
+                case "text":
+                    // Not trimmed: the spaces between runs of text are in the runs.
+                    if (node.TryGetProperty("text", out var run) && run.ValueKind == JsonValueKind.String) text.Append(run.GetString());
+                    return;
+                case "hardBreak":
+                    text.Append('\n');
+                    return;
+                case "mention":
+                case "emoji":
+                    if (attrs.ValueKind == JsonValueKind.Object) text.Append(Str(attrs, "text") ?? Str(attrs, "shortName"));
+                    return;
+                case "inlineCard":
+                case "blockCard":
+                    if (attrs.ValueKind == JsonValueKind.Object) text.Append(Str(attrs, "url"));
+                    if (type == "blockCard") text.Append('\n');
+                    return;
+                case "rule":
+                    text.Append("\n---\n");
+                    return;
+                case "listItem":
+                    text.Append("• ");
+                    break;
+            }
+
+            if (node.TryGetProperty("content", out var content) && content.ValueKind == JsonValueKind.Array)
+                foreach (var child in content.EnumerateArray()) Walk(child, text);
+
+            if (type is "paragraph" or "heading" or "codeBlock" or "blockquote" or "tableRow" or "mediaSingle" or "panel")
+                text.Append('\n');
+            else if (type is "tableCell" or "tableHeader")
+                text.Append(" | ");
+        }
     }
 
     /// <summary>Jira writes the offset without a colon (<c>-0600</c>); .NET wants one.</summary>

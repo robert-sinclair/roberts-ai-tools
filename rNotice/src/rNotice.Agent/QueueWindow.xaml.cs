@@ -98,7 +98,8 @@ public partial class QueueWindow : Window
             $"{s.Name}{(s.Name == "Workbook" ? $" {_host.WorkbookPath}" : "")}: {(s.Failing ? "⚠ " : "")}{s.Summary}" +
             (s.LastOkUtc is { } t ? $" · checked {Display.Time(t)}" : "")));
         ShowNextRefresh();
-        ShowDetail(SelectedItem());
+        if (_area == Area.Jira) ShowJiraDetail();
+        else ShowDetail(SelectedItem());
     }
 
     private void ShowNextRefresh()
@@ -286,8 +287,21 @@ public partial class QueueWindow : Window
         null => ""
     };
 
-    private void OnJiraSelection(object sender, SelectionChangedEventArgs e) =>
+    private void OnJiraSelection(object sender, SelectionChangedEventArgs e)
+    {
         JiraPlanButton.IsEnabled = JiraList.SelectedItem is not null;
+        ShowJiraDetail();
+    }
+
+    /// <summary>
+    /// The selected ticket in the detail pane, as it would be planned: its title, type, status,
+    /// owner and description. A view only: nothing is saved until you plan it.
+    /// </summary>
+    private void ShowJiraDetail()
+    {
+        var ticket = JiraList.SelectedItem is JiraRow row ? _host.JiraTickets?.Tickets.FirstOrDefault(t => t.Key == row.Key) : null;
+        ShowDetail(ticket is null ? null : Jira.From(ticket, _host.JiraSite, DateTimeOffset.UtcNow));
+    }
 
     private void OnJiraPlan(object sender, RoutedEventArgs e)
     {

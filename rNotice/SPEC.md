@@ -1423,6 +1423,18 @@ Nothing is selected while the tab is open, so **P**, **C**, **Del** and the rest
 act on — and the detail pane isn't showing an item you can't see. Typing was already safe: the key
 handler ignores keys raised from an editable text box.
 
+**Jira tab: the selected ticket in the detail pane, with its description (0.13.1, 2026-11-16).**
+Asked by Robert: clicking a ticket showed nothing. The detail pane now shows the ticket as it
+would be planned: key and summary, then type, status and owner, the description, and the link.
+- The search also asks for `description`. Jira sends it as an Atlassian Document Format tree;
+  rNotice keeps its text, with a line break after each block and a bullet before each list item.
+- **Cap:** 2000 characters (`Jira.MaxDescription`), the same as mail and Teams excerpts
+  (`snippetLength`). Longer descriptions end in "…"; the rest is in Jira. Jira's own limit on the
+  field is 32,767 characters.
+- Planning a ticket copies the same text into the item. Items planned before 0.13.1 keep what
+  they had. The routine's prompt asks for `description` too.
+- The stored list has no descriptions until it's next read: press Refresh, or wait 5 minutes.
+
 **Jira read directly with an API token (0.13.0, 2026-11-16).** Asked by Robert: the Jira
 routine was never set up, and a direct read is simpler.
 - **Setup:** tray → Dev view → **Jira**: your Atlassian email and an API token from

@@ -14,7 +14,8 @@ public sealed record JiraTicket(
     string? Priority,
     string? Owner,
     DateTimeOffset CreatedUtc,
-    string? Type);
+    string? Type,
+    string? Description = null);
 
 /// <summary>The last list the routine sent: when, for which filter, and the tickets.</summary>
 public sealed record JiraSnapshot(DateTimeOffset FetchedUtc, string Jql, IReadOnlyList<JiraTicket> Tickets);
@@ -35,6 +36,12 @@ public static class Jira
 {
     /// <summary>Tickets per request. The routine stops here.</summary>
     public const int MaxTickets = 200;
+
+    /// <summary>
+    /// A ticket's description is kept up to this many characters, as mail and Teams excerpts are
+    /// (<c>snippetLength</c>). The rest is in Jira.
+    /// </summary>
+    public const int MaxDescription = 2000;
 
     /// <summary>A request with no result after this is given up on.</summary>
     public static readonly TimeSpan Timeout = TimeSpan.FromMinutes(15);
@@ -91,7 +98,7 @@ public static class Jira
                 if (tickets.Count >= MaxTickets) break;
                 if (t.ValueKind != JsonValueKind.Object ||
                     Ticket(Str(t, "key"), Str(t, "summary"), Str(t, "created"), Str(t, "status"), Str(t, "priority"),
-                        Str(t, "assignee"), Str(t, "type")) is not { } ticket)
+                        Str(t, "assignee"), Str(t, "type"), Str(t, "description")) is not { } ticket)
                 {
                     skipped++;
                     continue;
@@ -113,13 +120,14 @@ public static class Jira
     /// created date, or null. Text is cut to length.
     /// </summary>
     public static JiraTicket? Ticket(string? key, string? summary, string? created, string? status, string? priority,
-        string? owner, string? type)
+        string? owner, string? type, string? description = null)
     {
         if (!IsKey(key) || string.IsNullOrWhiteSpace(summary) ||
             !DateTimeOffset.TryParse(created, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var when))
             return null;
         return new JiraTicket(key!, TextMatch.Truncate(summary.Trim().Replace('\n', ' '), 200)!,
-            Short(status), Short(priority), Short(owner), when.ToUniversalTime(), Short(type));
+            Short(status), Short(priority), Short(owner), when.ToUniversalTime(), Short(type),
+            string.IsNullOrWhiteSpace(description) ? null : TextMatch.Truncate(description.Trim(), MaxDescription));
 
         static string? Short(string? s) => string.IsNullOrWhiteSpace(s) ? null : TextMatch.Truncate(s.Trim(), 60);
     }
@@ -169,11 +177,11 @@ public static class Jira
         SourceRef = TicketUrl(site, ticket.Key),
         Title = $"{ticket.Key} {ticket.Summary}",
         TitleEdited = true,
-        Snippet = string.Join("\n", new[]
+        Snippet = string.Join("\n\n", new[]
         {
-            ticket.Summary,
             string.Join(" · ", new[] { ticket.Type, ticket.Status, ticket.Owner is null ? null : $"Owner: {ticket.Owner}" }
                 .Where(s => !string.IsNullOrWhiteSpace(s))),
+            ticket.Description ?? "No description.",
             TicketUrl(site, ticket.Key)
         }.Where(s => !string.IsNullOrWhiteSpace(s))),
         From = ticket.Owner,
