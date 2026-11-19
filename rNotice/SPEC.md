@@ -1304,6 +1304,11 @@ one means a poller and a mapping, nothing structural.
     meeting from your own block. This step stores them and makes them searchable, for example to
     find meetings with a given person. Storing names and addresses goes beyond what is kept
     today, so agree it with Robert first and note it in the IT promises if needed.
+14. **Salesforce: create a case from a planned item, and a Salesforce tab.** *Design, added
+    2026-11-19 by Robert.* A direct API connection (OAuth with PKCE, your own sign-in), chosen
+    over a routine. Waiting on a Salesforce admin to register the app
+    (`IT-REQUEST-SALESFORCE.md`). Design and open questions: `SALESFORCE.md`. The tab offers
+    views (Triage, By account, Mine) and any of your Salesforce Case list views.
 
 ### Phase 2
 
