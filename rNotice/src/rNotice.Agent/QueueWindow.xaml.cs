@@ -333,6 +333,8 @@ public partial class QueueWindow : Window
 
     private void Select(Item? item, Area area)
     {
+        // Selecting a message again tries again after a failed read.
+        if (item is not null) _mailErrors.Remove(item.Id);
         _selected = item?.Id;
         _area = area;
         if (area == Area.Calendar)
@@ -353,9 +355,20 @@ public partial class QueueWindow : Window
     {
         DetailPlaceholder.Visibility = item is null ? Visibility.Visible : Visibility.Collapsed;
         DetailBody.Visibility = item is null ? Visibility.Collapsed : Visibility.Visible;
+        DetailLoading.Visibility = Visibility.Collapsed;
         if (item is null) return;
 
-        var view = new ItemView(item);
+        // Mail: the full message once it's been read; until then the preview, and a spinner.
+        var mail = AgentHost.HasFullMail(item);
+        var full = mail ? _host.FullMail(item.Id) : null;
+        var mailError = mail ? _mailErrors.GetValueOrDefault(item.Id) : null;
+        if (mail && full is null && mailError is null)
+        {
+            DetailLoading.Visibility = Visibility.Visible;
+            LoadFullMail(item);
+        }
+
+        var view = new ItemView(full is { Length: > 0 } ? item with { Snippet = full } : item);
         var caseUrl = view.HasCaseLink ? item.CaseUrl : null;
 
         // The case number is the link, in the title and in the excerpt — no separate line.
@@ -371,9 +384,38 @@ public partial class QueueWindow : Window
 
         DetailOpenHint.Text = view.HasSource
             ? item.Source == Source.Mail
-                ? "This is the start of the message. Enter or right-click → Open in Outlook for all of it."
+                ? mailError is not null ? $"Showing the start of the message: couldn't load the rest ({mailError}). Enter or right-click → Open in Outlook."
+                : full is null ? "Enter or right-click → Open in Outlook."
+                : full.EndsWith('…') ? $"Cut at {AgentHost.MailFullLength:N0} characters. Enter or right-click → Open in Outlook for all of it."
+                : "Enter or right-click → Open in Outlook."
                 : $"Enter or right-click → {view.OpenLabel}."
             : "";
+    }
+
+    private readonly HashSet<Guid> _mailLoads = [];
+    private readonly Dictionary<Guid, string> _mailErrors = [];
+
+    /// <summary>Reads the message in the background; shows it if it's still the one selected.</summary>
+    private async void LoadFullMail(Item item)
+    {
+        if (!_mailLoads.Add(item.Id)) return;
+        try
+        {
+            await _host.LoadFullMailAsync(item);
+        }
+        catch (rNotice.Core.Graph.GraphException ex) when (ex.IsNotFound)
+        {
+            _mailErrors[item.Id] = "it's no longer in your mailbox";
+        }
+        catch (Exception ex) when (ex is rNotice.Core.Graph.GraphException or HttpRequestException or TaskCanceledException)
+        {
+            _mailErrors[item.Id] = ex is TaskCanceledException ? "Outlook didn't answer in time" : ex.Message;
+        }
+        finally
+        {
+            _mailLoads.Remove(item.Id);
+        }
+        if (_selected == item.Id && _area != Area.Jira) ShowDetail(SelectedItem());
     }
 
     /// <summary>

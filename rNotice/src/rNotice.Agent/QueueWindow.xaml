@@ -245,6 +245,11 @@
                                 <RichTextBox x:Name="DetailNote" Style="{StaticResource SelectableRich}" Foreground="#B5651D" FontStyle="Italic" Margin="0,4,0,0" />
                                 <TextBox x:Name="DetailReason" Style="{StaticResource SelectableText}" FontStyle="Italic" Opacity="0.85" Margin="0,4,0,0" />
                                 <RichTextBox x:Name="DetailSnippet" Style="{StaticResource SelectableRich}" Margin="0,10,0,0" FontSize="13" />
+                                <StackPanel x:Name="DetailLoading" Orientation="Horizontal" Margin="0,8,0,0" Visibility="Collapsed">
+                                    <ProgressBar IsIndeterminate="True" Width="90" Height="6" VerticalAlignment="Center" />
+                                    <TextBlock Text="Loading the full message from Outlook…" Opacity="0.7" FontSize="12" Margin="8,0,0,0"
+                                               VerticalAlignment="Center" />
+                                </StackPanel>
                                 <TextBlock x:Name="DetailOpenHint" Opacity="0.6" FontSize="12" Margin="0,10,0,0" TextWrapping="Wrap" />
                             </StackPanel>
                         </StackPanel>

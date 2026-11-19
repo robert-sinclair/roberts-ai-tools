@@ -116,6 +116,27 @@ public sealed class MailClient(GraphClient graph)
     }
 
     /// <summary>
+    /// One message's body as plain text, for the detail pane when you select the item. Shown,
+    /// never stored: the store keeps only the 255-character preview (0.13.2).
+    /// </summary>
+    public async Task<string> GetTextBodyAsync(string messageId, CancellationToken ct)
+    {
+        var m = await _graph.GetAsync($"/me/messages/{Uri.EscapeDataString(messageId)}?$select=body", ct,
+            prefer: "outlook.body-content-type=\"text\"").ConfigureAwait(false);
+        var text = m.ValueKind == JsonValueKind.Object && m.TryGetProperty("body", out var body) &&
+                   body.TryGetProperty("content", out var content) ? content.GetString() ?? "" : "";
+        return Tidy(text);
+    }
+
+    /// <summary>Plain-text mail, tidied: no trailing spaces, no runs of blank lines.</summary>
+    internal static string Tidy(string text)
+    {
+        text = text.Replace("\r\n", "\n").Replace('\r', '\n').Replace('\u00A0', ' ');
+        text = System.Text.RegularExpressions.Regex.Replace(text, @"[ \t]+\n", "\n");
+        return System.Text.RegularExpressions.Regex.Replace(text, @"\n{3,}", "\n\n").Trim();
+    }
+
+    /// <summary>
     /// A full message, or null for an entry that only says something changed — delta also
     /// reports read/unread flips, which may not carry the selected fields. Those are picked up
     /// separately as read changes.

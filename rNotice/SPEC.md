@@ -1423,6 +1423,20 @@ Nothing is selected while the tab is open, so **P**, **C**, **Del** and the rest
 act on — and the detail pane isn't showing an item you can't see. Typing was already safe: the key
 handler ignores keys raised from an editable text box.
 
+**Mail: the full message in the detail pane, read when you select it (0.13.2, 2026-11-19).**
+Asked by Robert: mail showed only 255 characters (Graph's `bodyPreview`), where Teams shows 2000.
+- Selecting a mail item reads that one message's body as text (`GET /me/messages/{id}?$select=body`,
+  `Mail.Read`, already granted) and shows up to **10,200 characters** (40 × 255). A spinner,
+  "Loading the full message from Outlook…", shows under the preview until it arrives. A longer
+  message says it was cut, and Open in Outlook has the rest.
+- **Shown, not stored.** The text is kept in memory for the last 30 messages selected, so going
+  back and forth doesn't read them again. It's never written to the store, logged, or sent
+  anywhere. The store still keeps only the 255-character preview, so "rNotice never stores a full
+  body" (IT-REQUEST.md) still holds. Robert chose this over storing 10,200 characters per message.
+- If the read fails (offline, or the message was moved or deleted), the pane keeps the preview
+  and says why. Selecting the item again tries again.
+- The classifier is unchanged: it still sends at most 2000 characters.
+
 **Jira tab: the selected ticket in the detail pane, with its description (0.13.1, 2026-11-16).**
 Asked by Robert: clicking a ticket showed nothing. The detail pane now shows the ticket as it
 would be planned: key and summary, then type, status and owner, the description, and the link.

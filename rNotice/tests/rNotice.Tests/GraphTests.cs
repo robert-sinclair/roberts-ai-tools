@@ -301,3 +301,19 @@ public class WorkbookClientTests
         Assert.Equal("Sheet1", doc.WorkbookPart!.Workbook.Sheets!.Elements<DocumentFormat.OpenXml.Spreadsheet.Sheet>().Single().Name!.Value);
     }
 }
+
+public class MailFullTextTests
+{
+    [Fact]
+    public async Task Reads_one_message_body_as_text()
+    {
+        var fake = new FakeHandler().Respond(HttpStatusCode.OK, """{"body":{"contentType":"text","content":"Hi Robert,\r\n\r\n\r\n\r\nThe server is down.   \r\nThanks"}}""");
+
+        var text = await new MailClient(fake.Client()).GetTextBodyAsync("AAMk=", default);
+
+        Assert.Equal("Hi Robert,\n\nThe server is down.\nThanks", text);
+        var req = fake.Requests.Single();
+        Assert.Equal("https://graph.microsoft.com/v1.0/me/messages/AAMk%3D?$select=body", req.RequestUri!.ToString());
+        Assert.Contains("outlook.body-content-type=\"text\"", req.Headers.GetValues("Prefer").Single());
+    }
+}
