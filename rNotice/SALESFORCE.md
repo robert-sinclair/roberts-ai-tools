@@ -23,7 +23,13 @@ Two things:
   listening.
 - rNotice keeps the **refresh token**, encrypted with DPAPI in the store. Access tokens live in
   memory only.
+- **Refresh token rotation is on.** Every refresh returns a new refresh token, which rNotice must
+  save before using the access token. A reused token revokes them all. Salesforce also caps an
+  idle refresh token at 30 days, so after a month unused, rNotice asks you to sign in again.
 - Scopes: `api` and `refresh_token`. Nothing else: no `full`, no `web`.
+- **Callback:** `http://localhost:53682/callback`. If the admin can't save that (Salesforce's help
+  asks for HTTPS or a custom scheme), the fallback is `rnotice://oauth/callback`, which the
+  installer would register as a URL protocol.
 - Calls go only to Bravura's My Domain (`https://bravurasecurity.my.salesforce.com`), whatever
   instance URL the token response names.
 - **Remove** in Dev view revokes the token at Salesforce (`/services/oauth2/revoke`) and deletes it
