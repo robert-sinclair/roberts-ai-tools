@@ -49,6 +49,16 @@ internal sealed partial class AgentHost
         window.ShowDialog();
     }
 
+    /// <summary>From the queue strip's right-click menu: not started, started or complete.</summary>
+    public void SetTicketStatus(string caseNumber, TicketStatus status)
+    {
+        var queue = TicketQueueList;
+        if (TicketQueue.IndexOf(queue, caseNumber) < 0) return;
+        _store.SetState(TicketQueueKey, TicketQueue.Serialize(TicketQueue.SetStatus(queue, caseNumber, status)));
+        Log.Info($"Ticket queue: case {caseNumber} {Display.TicketStatusLabel(status).ToLowerInvariant()}");
+        Changed?.Invoke();
+    }
+
     /// <summary>
     /// Saves the queue as the window left it. With <paramref name="enqueued"/>: that ticket's
     /// item is marked Enqueued, whether the case was new or already in the queue.

@@ -23,7 +23,7 @@ public partial class TicketQueueWindow : Window
         public string Slot => $"#{Index + 1}";
         public string CaseNumber => Ticket.CaseNumber;
         public string Title => Ticket.Title;
-        public string Meta => $"added {Ticket.AddedUtc.ToLocalTime():MMM d}" +
+        public string Meta => $"{Display.TicketStatusLabel(Ticket.Status)} · added {Ticket.AddedUtc.ToLocalTime():MMM d}" +
                               (Ticket.ItemIds.Count > 1 ? $" · {Ticket.ItemIds.Count} items" : "");
     }
 

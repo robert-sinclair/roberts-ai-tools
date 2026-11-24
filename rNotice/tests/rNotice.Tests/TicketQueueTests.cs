@@ -76,3 +76,32 @@ public class TicketQueueTests
         }
     }
 }
+
+public class TicketStatusTests
+{
+    private static QueuedTicket T(string number, TicketStatus status = TicketStatus.NotStarted) =>
+        new(number, $"Case {number}", null, Make.Now, [Guid.NewGuid()], status);
+
+    [Fact]
+    public void A_queue_saved_before_statuses_reads_as_not_started()
+    {
+        var old = """[{"CaseNumber":"00038079","Title":"t","CaseUrl":null,"AddedUtc":"2026-11-24T15:16:40+00:00","ItemIds":[]}]""";
+        Assert.Equal(TicketStatus.NotStarted, TicketQueue.Deserialize(old).Single().Status);
+    }
+
+    [Fact]
+    public void Setting_a_status_keeps_the_order()
+    {
+        var q = TicketQueue.SetStatus([T("A"), T("B"), T("C")], "B", TicketStatus.Started);
+        Assert.Equal(["A", "B", "C"], q.Select(t => t.CaseNumber));
+        Assert.Equal(TicketStatus.Started, q[1].Status);
+        Assert.Equal(TicketStatus.Started, TicketQueue.Deserialize(TicketQueue.Serialize(q))[1].Status);
+    }
+
+    [Fact]
+    public void Queuing_again_keeps_started_but_reopens_complete()
+    {
+        Assert.Equal(TicketStatus.Started, TicketQueue.Enqueue([T("A", TicketStatus.Started)], T("A"))[0].Status);
+        Assert.Equal(TicketStatus.NotStarted, TicketQueue.Enqueue([T("A", TicketStatus.Complete)], T("A"))[0].Status);
+    }
+}

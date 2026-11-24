@@ -1428,6 +1428,21 @@ Nothing is selected while the tab is open, so **P**, **C**, **Del** and the rest
 act on — and the detail pane isn't showing an item you can't see. Typing was already safe: the key
 handler ignores keys raised from an editable text box.
 
+**Ticket queue strip and statuses (0.14.1, 2026-11-24).** Asked by Robert, after queueing 16
+tickets.
+- **The strip:** a narrow list of the queued case numbers, in queue order, left of the calendar,
+  with its own scroll bar. Each number is a link to the case in Salesforce. If no case link is
+  known yet, it opens the queue window. Hovering shows the slot, status and title. The **Queue (n)**
+  header counts tickets not complete, and opens the queue window.
+- **Right-click a number:** **Not started (N)**, **Started (S)**, **Complete (C)**, with the
+  current one ticked. Then Open case and Open the queue….
+- **Colours:** Not started is blue, the default for every new ticket. Started is orange and bold,
+  with ▶. Complete is green, dimmed and struck through. It stays in its slot until you remove it in
+  the queue window.
+- The queue window shows each ticket's status too.
+- Queueing a new item on a **complete** case sets it back to Not started. On a started case it
+  stays started. A queue saved by 0.14.0 reads as all Not started.
+
 **Ticket queue, phase 1 (0.14.0, 2026-11-24).** Asked by Robert. An ordered list of Salesforce
 case numbers, one entry per case, built from items that mention a case. No Salesforce API: that's
 step 14.

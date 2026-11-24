@@ -7,7 +7,11 @@ namespace rNotice.Core.Items;
 /// rNotice items (mails, chats) that were queued for it, so a second mail about the same case
 /// joins the entry rather than adding another.
 /// </summary>
-public sealed record QueuedTicket(string CaseNumber, string Title, string? CaseUrl, DateTimeOffset AddedUtc, IReadOnlyList<Guid> ItemIds);
+public sealed record QueuedTicket(string CaseNumber, string Title, string? CaseUrl, DateTimeOffset AddedUtc, IReadOnlyList<Guid> ItemIds,
+    TicketStatus Status = TicketStatus.NotStarted);
+
+/// <summary>Where you are with a queued ticket. Set from the queue strip's right-click menu.</summary>
+public enum TicketStatus { NotStarted, Started, Complete }
 
 /// <summary>
 /// The ticket queue (phase 1, 2026-11-24): an ordered list of case numbers, one entry per case,
@@ -25,8 +29,8 @@ public static class TicketQueue
     }
 
     /// <summary>
-    /// A ticket added: a new case goes to the bottom; a case already queued keeps its slot and
-    /// gains the item. The same item twice changes nothing.
+    /// A ticket added: a new case goes to the bottom, not started; a case already queued keeps
+    /// its slot and status and gains the item, except that a complete one is not started again.
     /// </summary>
     public static List<QueuedTicket> Enqueue(IReadOnlyList<QueuedTicket> queue, QueuedTicket ticket)
     {
@@ -41,7 +45,9 @@ public static class TicketQueue
         list[at] = existing with
         {
             ItemIds = existing.ItemIds.Concat(ticket.ItemIds).Distinct().ToList(),
-            CaseUrl = string.IsNullOrEmpty(existing.CaseUrl) ? ticket.CaseUrl : existing.CaseUrl
+            CaseUrl = string.IsNullOrEmpty(existing.CaseUrl) ? ticket.CaseUrl : existing.CaseUrl,
+            // New mail on a case you'd finished: it's back to do.
+            Status = existing.Status == TicketStatus.Complete ? TicketStatus.NotStarted : existing.Status
         };
         return list;
     }
@@ -57,6 +63,10 @@ public static class TicketQueue
         list.Insert(to, entry);
         return list;
     }
+
+    /// <summary>The ticket's status changed; its slot stays.</summary>
+    public static List<QueuedTicket> SetStatus(IReadOnlyList<QueuedTicket> queue, string caseNumber, TicketStatus status) =>
+        queue.Select(t => t.CaseNumber == caseNumber ? t with { Status = status } : t).ToList();
 
     public static List<QueuedTicket> Remove(IReadOnlyList<QueuedTicket> queue, string caseNumber) =>
         queue.Where(t => t.CaseNumber != caseNumber).ToList();

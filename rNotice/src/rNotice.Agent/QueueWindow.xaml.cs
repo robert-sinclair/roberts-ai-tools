@@ -82,6 +82,7 @@ public partial class QueueWindow : Window
         PlannedHeader.Text = $"Planned ({items.Count(i => i.Stage == Stage.Planned && i.GroupId is null)})";
 
         BuildCalendar();
+        FillTicketStrip();
         if (Tabs.SelectedItem == JiraTab) FillJira();
 
         // A calendar selection that's gone — done, dismissed, moved off this day — passes to the
@@ -246,6 +247,91 @@ public partial class QueueWindow : Window
         CreateTitle.Clear();
         CreateDescription.Clear();
         CreateTitle.Focus();
+    }
+
+    // ── The ticket queue strip, left of the calendar ────────────────────────────────────────
+
+    /// <summary>One case number in the strip.</summary>
+    private sealed record TicketLine(int Slot, QueuedTicket Ticket)
+    {
+        public string CaseNumber => Ticket.CaseNumber;
+        public bool IsStarted => Ticket.Status == TicketStatus.Started;
+        public bool IsComplete => Ticket.Status == TicketStatus.Complete;
+        public string Marker => IsStarted ? "▶ " : "";
+
+        /// <summary>Not started blue (the default), Started orange, Complete green.</summary>
+        public Brush Colour => ColourOf(Ticket.Status);
+
+        public static Brush ColourOf(TicketStatus status) => status switch
+        {
+            TicketStatus.Started => StartedBrush,
+            TicketStatus.Complete => CompleteBrush,
+            _ => NotStartedBrush
+        };
+
+        private static readonly Brush NotStartedBrush = Frozen(0x2B, 0x6C, 0xB0);
+        private static readonly Brush StartedBrush = Frozen(0xC0, 0x5A, 0x00);
+        private static readonly Brush CompleteBrush = Frozen(0x2E, 0x7D, 0x32);
+
+        private static Brush Frozen(byte r, byte g, byte b)
+        {
+            var brush = new SolidColorBrush(Color.FromRgb(r, g, b));
+            brush.Freeze();
+            return brush;
+        }
+        public string Tip => $"#{Slot} · {Display.TicketStatusLabel(Ticket.Status)}\n{Ticket.Title}" +
+                             (string.IsNullOrEmpty(Ticket.CaseUrl) ? "\nNo case link yet: click opens the queue" : "\nClick to open the case");
+    }
+
+    private void FillTicketStrip()
+    {
+        var queue = _host.TicketQueueList;
+        var open = queue.Count(t => t.Status != TicketStatus.Complete);
+        TicketStripHeader.Text = queue.Count == 0 ? "Queue" : $"Queue ({open})";
+        var selected = (TicketStrip.SelectedItem as TicketLine)?.CaseNumber;
+        var lines = queue.Select((t, i) => new TicketLine(i + 1, t)).ToList();
+        TicketStrip.ItemsSource = lines;
+        TicketStrip.SelectedItem = lines.FirstOrDefault(l => l.CaseNumber == selected);
+    }
+
+    private void OnOpenTicketQueue(object sender, RoutedEventArgs e) => _host.OpenTicketQueue(null, this);
+
+    /// <summary>A case number: the case in Salesforce, or the queue window when there's no link yet.</summary>
+    private void OnTicketLink(object sender, RoutedEventArgs e)
+    {
+        var number = (string)((FrameworkContentElement)sender).Tag;
+        var ticket = _host.TicketQueueList.FirstOrDefault(t => t.CaseNumber == number);
+        if (!string.IsNullOrEmpty(ticket?.CaseUrl)) AgentHost.OpenLink(ticket.CaseUrl);
+        else _host.OpenTicketQueue(null, this);
+    }
+
+    /// <summary>Right-click: Not started (N), Started (S), Complete (C), for the ticket under the mouse.</summary>
+    private void OnTicketStripMenu(object sender, ContextMenuEventArgs e)
+    {
+        var line = (e.OriginalSource as DependencyObject) is { } d && ItemsControl.ContainerFromElement(TicketStrip, d) is ListBoxItem { Content: TicketLine l } ? l : null;
+        if (line is null)
+        {
+            e.Handled = true;
+            return;
+        }
+        TicketStrip.SelectedItem = line;
+
+        var menu = TicketStrip.ContextMenu!;
+        menu.Items.Clear();
+        void Status(string header, string key, TicketStatus status)
+        {
+            var entry = Entry(header, key, () => _host.SetTicketStatus(line.CaseNumber, status));
+            entry.IsChecked = line.Ticket.Status == status;
+            entry.Foreground = TicketLine.ColourOf(status);
+            menu.Items.Add(entry);
+        }
+        Status("_Not started", "N", TicketStatus.NotStarted);
+        Status("_Started", "S", TicketStatus.Started);
+        Status("_Complete", "C", TicketStatus.Complete);
+        menu.Items.Add(new Separator());
+        if (!string.IsNullOrEmpty(line.Ticket.CaseUrl))
+            menu.Items.Add(Entry("Open case", "", () => AgentHost.OpenLink(line.Ticket.CaseUrl)));
+        menu.Items.Add(Entry("Open the queue…", "Q", () => _host.OpenTicketQueue(null, this)));
     }
 
     // ── Jira ────────────────────────────────────────────────────────────────────────────────

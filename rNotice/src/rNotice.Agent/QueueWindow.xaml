@@ -280,6 +280,40 @@
                     <TextBlock x:Name="DayLabel" FontSize="14" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" />
                 </DockPanel>
 
+                <!-- The ticket queue, in order: case numbers that open the case. Right-click for status. -->
+                <DockPanel DockPanel.Dock="Left" Width="96" Margin="0,0,8,0">
+                    <TextBlock DockPanel.Dock="Top" Margin="2,0,0,4" FontWeight="SemiBold">
+                        <Hyperlink Click="OnOpenTicketQueue" ToolTip="Open the ticket queue (Q)"><Run x:Name="TicketStripHeader" Text="Queue" /></Hyperlink>
+                    </TextBlock>
+                    <ListBox x:Name="TicketStrip" BorderThickness="1" Padding="0" FontSize="12"
+                             ScrollViewer.VerticalScrollBarVisibility="Auto" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                             ContextMenuOpening="OnTicketStripMenu">
+                        <ListBox.ContextMenu><ContextMenu /></ListBox.ContextMenu>
+                        <ListBox.ItemContainerStyle>
+                            <Style TargetType="ListBoxItem">
+                                <Setter Property="Padding" Value="4,1" />
+                                <Setter Property="ToolTip" Value="{Binding Tip}" />
+                            </Style>
+                        </ListBox.ItemContainerStyle>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock x:Name="Line">
+                                    <Run Text="{Binding Marker, Mode=OneWay}" /><Hyperlink Click="OnTicketLink" Tag="{Binding CaseNumber}" Foreground="{Binding Colour}"><Run x:Name="Number" Text="{Binding CaseNumber, Mode=OneWay}" /></Hyperlink>
+                                </TextBlock>
+                                <DataTemplate.Triggers>
+                                    <DataTrigger Binding="{Binding IsStarted}" Value="True">
+                                        <Setter TargetName="Line" Property="FontWeight" Value="SemiBold" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding IsComplete}" Value="True">
+                                        <Setter TargetName="Line" Property="Opacity" Value="0.5" />
+                                        <Setter TargetName="Line" Property="TextDecorations" Value="Strikethrough" />
+                                    </DataTrigger>
+                                </DataTemplate.Triggers>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </DockPanel>
+
                 <!-- All-day events, and plans with no time. -->
                 <WrapPanel x:Name="TopStrip" DockPanel.Dock="Top" Margin="52,0,0,6" />
 

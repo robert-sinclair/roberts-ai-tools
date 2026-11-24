@@ -11,6 +11,14 @@ namespace rNotice.Agent;
 /// </summary>
 internal static class Display
 {
+    /// <summary>A queued ticket's status, as the queue strip and window show it.</summary>
+    public static string TicketStatusLabel(rNotice.Core.Items.TicketStatus status) => status switch
+    {
+        rNotice.Core.Items.TicketStatus.Started => "Started",
+        rNotice.Core.Items.TicketStatus.Complete => "Complete",
+        _ => "Not started"
+    };
+
     /// <summary>"25 min", "1 h", "1 h 05 min".</summary>
     public static string Duration(TimeSpan t)
     {
