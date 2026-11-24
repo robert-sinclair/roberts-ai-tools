@@ -281,17 +281,21 @@
                 </DockPanel>
 
                 <!-- The ticket queue, in order: case numbers that open the case. Right-click for status. -->
-                <DockPanel DockPanel.Dock="Left" Width="96" Margin="0,0,8,0">
+                <DockPanel DockPanel.Dock="Left" Width="118" Margin="0,0,8,0">
                     <TextBlock DockPanel.Dock="Top" Margin="2,0,0,4" FontWeight="SemiBold">
                         <Hyperlink Click="OnOpenTicketQueue" ToolTip="Open the ticket queue (Q)"><Run x:Name="TicketStripHeader" Text="Queue" /></Hyperlink>
                     </TextBlock>
-                    <ListBox x:Name="TicketStrip" BorderThickness="1" Padding="0" FontSize="12"
+                    <ListBox x:Name="TicketStrip" BorderThickness="1" Padding="2" FontSize="14"
                              ScrollViewer.VerticalScrollBarVisibility="Auto" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                              ContextMenuOpening="OnTicketStripMenu">
                         <ListBox.ContextMenu><ContextMenu /></ListBox.ContextMenu>
                         <ListBox.ItemContainerStyle>
                             <Style TargetType="ListBoxItem">
-                                <Setter Property="Padding" Value="4,1" />
+                                <Setter Property="Padding" Value="8,6" />
+                                <Setter Property="Margin" Value="0,0,0,3" />
+                                <Setter Property="MinHeight" Value="32" />
+                                <Setter Property="BorderThickness" Value="1" />
+                                <Setter Property="BorderBrush" Value="{DynamicResource {x:Static SystemColors.ActiveBorderBrushKey}}" />
                                 <Setter Property="ToolTip" Value="{Binding Tip}" />
                             </Style>
                         </ListBox.ItemContainerStyle>
