@@ -1428,6 +1428,31 @@ Nothing is selected while the tab is open, so **P**, **C**, **Del** and the rest
 act on — and the detail pane isn't showing an item you can't see. Typing was already safe: the key
 handler ignores keys raised from an editable text box.
 
+**Ticket queue, phase 1 (0.14.0, 2026-11-24).** Asked by Robert. An ordered list of Salesforce
+case numbers, one entry per case, built from items that mention a case. No Salesforce API: that's
+step 14.
+- **Q**, or right-click → **Queue ticket 0003xxxx…**, on an open mail, chat or task whose subject
+  or text names a case. It opens the **Ticket queue** window with the ticket highlighted:
+  - a new case is added **at the bottom**;
+  - a case already queued shows **its existing entry, and its slot**, highlighted. There's no second
+    entry.
+  Drag the ticket (or use Move up / Move down, Ctrl+Up / Ctrl+Down) to its slot, then press
+  **Enqueue**. Enqueuing onto an existing entry treats the item exactly as a new one.
+- **The item after Enqueue** leaves Intake or Planned. It's closed like Done (no pop-ups), and its
+  planned time and any Outlook event go. The **Done tab** tags each item **Done** (grey) or
+  **Enqueued** (blue, with the case in the tooltip). Mark done, or moving it back to Planned,
+  clears Enqueued.
+- **Viewing the queue:** Q with nothing queueable selected, or tray → **Ticket queue…**. Reorder,
+  **Remove** (Del), **Open case** (Enter or double-click, when a case link is known), then **Save**.
+- Every change is made on a copy, and Cancel or Esc leaves the queue as it was.
+- **Stored** in the store's state (`ticketQueue`), encrypted with DPAPI: case number, title, case
+  link, when added, and the item IDs queued under it. The item records its case in a new
+  `enqueued_case` column.
+- A one-on-one Teams chat that reopens with a new message loses its Enqueued tag, so it can be
+  queued again.
+- Robert's choices (2026-11-24): the queue is an ordered list only for now, with no planning from
+  it. A new ticket goes to the bottom. Enqueued items leave Intake.
+
 **Mail: the full message in the detail pane, read when you select it (0.13.2, 2026-11-19).**
 Asked by Robert: mail showed only 255 characters (Graph's `bodyPreview`), where Teams shows 2000.
 - Selecting a mail item reads that one message's body as text (`GET /me/messages/{id}?$select=body`,

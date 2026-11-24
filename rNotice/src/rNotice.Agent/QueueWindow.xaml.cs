@@ -873,6 +873,10 @@ public partial class QueueWindow : Window
                 _host.MoveMeeting(selected.Id, this);
                 break;
             case Key.Delete when selected is not null: _host.SetStage(selected.Id, Stage.Dismissed); break;
+            // Q: queue the ticket the item mentions; on anything else, just show the queue.
+            case Key.Q when Keyboard.Modifiers == ModifierKeys.None:
+                _host.OpenTicketQueue(selected is not null && AgentHost.CanQueueTicket(selected) ? selected.Id : null, this);
+                break;
             case Key.C when selected is not null: _host.SetStage(selected.Id, Stage.Done); break;
             case Key.S when selected is not null && selected.IsOpen && selected.Source != Source.Calendar:
                 _host.Snooze(selected.Id);
@@ -973,6 +977,8 @@ public partial class QueueWindow : Window
             menu.Items.Add(item.IsWorking
                 ? Entry("Stop working (not done)", "W", () => _host.StopWork(item.Id))
                 : Entry("Working on it", "W", () => _host.StartWork(item.Id)));
+        if (AgentHost.CanQueueTicket(item))
+            menu.Items.Add(Entry($"Queue ticket {AgentHost.CaseNumberOf(item)}…", "Q", () => _host.OpenTicketQueue(item.Id, this)));
         if (item.Stage != Stage.Done)
             menu.Items.Add(Entry("Mark done", "C", () => _host.SetStage(item.Id, Stage.Done)));
         else

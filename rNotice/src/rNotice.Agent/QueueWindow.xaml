@@ -13,7 +13,14 @@
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
+                <!-- Done tab: Done, or Enqueued for an item put in the ticket queue. -->
+                <Border x:Name="StateTag" Grid.Column="2" CornerRadius="3" Padding="6,1" Margin="8,1,0,0" VerticalAlignment="Top"
+                        Background="#8A8A8A" ToolTip="{Binding StateTip}"
+                        Visibility="{Binding HasStateTag, Converter={StaticResource Visible}}">
+                    <TextBlock Text="{Binding StateTag}" Foreground="White" FontWeight="SemiBold" FontSize="11" />
+                </Border>
                 <Border x:Name="Badge" CornerRadius="3" Padding="5,1" Margin="0,1,8,0" MinWidth="38"
                         VerticalAlignment="Top" Background="#8A8A8A">
                     <TextBlock Text="{Binding Badge}" Foreground="White" FontWeight="SemiBold" FontSize="11"
@@ -49,6 +56,9 @@
                 </DataTrigger>
                 <DataTrigger Binding="{Binding IsMeeting}" Value="True">
                     <Setter TargetName="Badge" Property="Background" Value="#2B6CB0" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsEnqueued}" Value="True">
+                    <Setter TargetName="StateTag" Property="Background" Value="#2B6CB0" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding Item.IsRead}" Value="True">
                     <Setter TargetName="ItemTitle" Property="FontWeight" Value="Normal" />

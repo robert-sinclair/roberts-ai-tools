@@ -267,7 +267,7 @@ public sealed class SourceSync(ItemStore store, Intake intake, bool routine = fa
                     continue;
                 }
                 if (item.ReceivedUtc > existing.ReceivedUtc && existing.Stage is Stage.Done or Stage.Dismissed)
-                    _store.Save(existing with { Stage = Stage.Intake, Note = null, NoteLink = null }, nowUtc);
+                    _store.Save(existing with { Stage = Stage.Intake, Note = null, NoteLink = null, EnqueuedCase = null }, nowUtc);
             }
 
             var ingest = _store.Ingest(item, nowUtc);

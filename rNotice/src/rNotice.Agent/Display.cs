@@ -250,6 +250,15 @@ public sealed class ItemView(Item item) : System.ComponentModel.INotifyPropertyC
     public string NoteLead => HasNoteLink ? Item.Note![..NoteSplit] : Item.Note ?? "";
     public string NoteLinkText => HasNoteLink ? Item.Note![NoteSplit..] : "";
 
+    /// <summary>In the Done tab: "Done", or "Enqueued" for an item put in the ticket queue.</summary>
+    public string? StateTag => Item.Stage != Stage.Done ? null : Item.EnqueuedCase is null ? "Done" : "Enqueued";
+
+    public bool HasStateTag => StateTag is not null;
+
+    public bool IsEnqueued => Item.Stage == Stage.Done && Item.EnqueuedCase is not null;
+
+    public string? StateTip => IsEnqueued ? $"In the ticket queue as case {Item.EnqueuedCase}" : null;
+
     /// <summary>The Salesforce case number in the subject or excerpt, if there is one.</summary>
     public string? CaseNumber => CaseLinks.FindCaseNumber(Item.Title) ?? CaseLinks.FindCaseNumber(Item.Routine?.Description) ??
                                  CaseLinks.FindCaseNumber(Item.Snippet) ??

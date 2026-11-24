@@ -1,0 +1,78 @@
+using rNotice.Core.Items;
+using rNotice.Core.Store;
+using static rNotice.Tests.Make;
+
+namespace rNotice.Tests;
+
+public class TicketQueueTests
+{
+    private static QueuedTicket T(string number, params Guid[] items) =>
+        new(number, $"Case {number}", null, Now, items.Length > 0 ? items : [Guid.NewGuid()]);
+
+    [Fact]
+    public void A_new_case_goes_to_the_bottom()
+    {
+        var q = TicketQueue.Enqueue([T("00038001"), T("00038002")], T("00038003"));
+        Assert.Equal(["00038001", "00038002", "00038003"], q.Select(t => t.CaseNumber));
+    }
+
+    [Fact]
+    public void A_case_already_queued_keeps_its_slot_and_gains_the_item()
+    {
+        var first = Guid.NewGuid();
+        var second = Guid.NewGuid();
+        var q = TicketQueue.Enqueue([T("00038001", first), T("00038002")], T("00038001", second));
+
+        Assert.Equal(2, q.Count);
+        Assert.Equal(0, TicketQueue.IndexOf(q, "00038001"));
+        Assert.Equal([first, second], q[0].ItemIds);
+    }
+
+    [Fact]
+    public void Moving_takes_the_target_slot_and_clamps()
+    {
+        var q = new[] { T("A"), T("B"), T("C"), T("D") };
+        Assert.Equal(["C", "A", "B", "D"], TicketQueue.Move(q, 2, 0).Select(t => t.CaseNumber));
+        Assert.Equal(["B", "C", "D", "A"], TicketQueue.Move(q, 0, 99).Select(t => t.CaseNumber));
+    }
+
+    [Fact]
+    public void Removing_and_a_round_trip()
+    {
+        var q = TicketQueue.Remove([T("A"), T("B")], "A");
+        Assert.Equal("B", TicketQueue.Deserialize(TicketQueue.Serialize(q)).Single().CaseNumber);
+        Assert.Empty(TicketQueue.Deserialize("not json"));
+    }
+
+    [Fact]
+    public void An_enqueued_item_is_closed_with_no_plan_and_names_its_case()
+    {
+        var planned = Item(stage: Stage.Planned) with { PlannedStartUtc = Now.AddHours(1), PlannedMinutes = 30 };
+        var enqueued = TicketQueue.MarkEnqueued(planned, "00038079", Now);
+
+        Assert.Equal(Stage.Done, enqueued.Stage);
+        Assert.Equal("00038079", enqueued.EnqueuedCase);
+        Assert.Null(enqueued.PlannedStartUtc);
+        Assert.False(enqueued.IsOpen);
+    }
+
+    [Fact]
+    public void The_store_keeps_the_enqueued_case()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"rnotice-test-{Guid.NewGuid():N}.db");
+        try
+        {
+            using (var store = new ItemStore(path, new DpapiFieldProtector()))
+            {
+                var item = TicketQueue.MarkEnqueued(Item(), "00038079", Now);
+                store.Save(item, Now);
+                Assert.Equal("00038079", store.Get(item.Id)!.EnqueuedCase);
+            }
+        }
+        finally
+        {
+            foreach (var f in new[] { path, path + "-wal", path + "-shm" })
+                if (File.Exists(f)) File.Delete(f);
+        }
+    }
+}

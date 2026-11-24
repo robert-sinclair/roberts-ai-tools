@@ -69,6 +69,12 @@ public sealed record Item
     /// </summary>
     public string? NoteLink { get; init; }
 
+    /// <summary>
+    /// The case number this item was put in the ticket queue under. Set only on a Done item:
+    /// "Enqueued" rather than done. Cleared when the item leaves Done.
+    /// </summary>
+    public string? EnqueuedCase { get; init; }
+
     public DateTimeOffset? PlannedStartUtc { get; init; }
 
     /// <summary>How long you planned it for. With the start, it's time the slot finder won't offer again.</summary>

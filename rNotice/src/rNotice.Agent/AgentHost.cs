@@ -887,7 +887,8 @@ internal sealed partial class AgentHost(Application app) : IDisposable
         var now = DateTimeOffset.UtcNow;
         Update(id, i =>
         {
-            var changed = (stage == Stage.Planned ? i : i.StopWork(now)) with { Stage = stage };
+            // Leaving Done, or done for real, it's no longer "Enqueued".
+            var changed = (stage == Stage.Planned ? i : i.StopWork(now)) with { Stage = stage, EnqueuedCase = null };
             return stage == Stage.Done && i.Source != Source.Calendar && i.PlannedStartUtc > now
                 ? changed with { PlannedStartUtc = null, PlannedMinutes = null }
                 : changed;
