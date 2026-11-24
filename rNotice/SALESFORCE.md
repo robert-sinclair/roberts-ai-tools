@@ -1,6 +1,7 @@
 # Salesforce in rNotice (build step 14)
 
-Asked by Robert on 2026-11-19. **Status: design. Waiting on a Salesforce admin** to register the
+Asked by Robert on 2026-11-19. **Status: design. Request sent to the Salesforce admin on 2026-11-24;
+waiting on them** to register the
 app described in [IT-REQUEST-SALESFORCE.md](IT-REQUEST-SALESFORCE.md). Nothing here is built yet.
 
 Robert chose a **direct API connection** for both parts, over a routine or a prefilled browser
