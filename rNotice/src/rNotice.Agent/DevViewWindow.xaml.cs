@@ -26,6 +26,8 @@ public partial class DevViewWindow : Window
         RoutineUrl.Text = _host.RoutineFireUrl ?? "";
         JiraRoutineUrl.Text = _host.JiraRoutineFireUrl ?? "";
         JiraEmail.Text = _host.JiraEmail;
+        ClearCompletedNow.IsChecked = _host.ClearCompletedImmediately;
+        _loaded = true;
         Render();
     }
 
@@ -125,6 +127,13 @@ public partial class DevViewWindow : Window
         var error = _host.SetJiraRoutine(JiraRoutineUrl.Text, JiraRoutineToken.Password);
         JiraRoutineResult.Text = error ?? "Saved.";
         if (error is null) JiraRoutineToken.Clear();
+    }
+
+    private bool _loaded;
+
+    private void OnClearCompletedChanged(object sender, RoutedEventArgs e)
+    {
+        if (_loaded) _host.ClearCompletedImmediately = ClearCompletedNow.IsChecked == true;
     }
 
     private async void OnSaveJiraToken(object sender, RoutedEventArgs e)

@@ -13,6 +13,36 @@ namespace rNotice.Agent;
 internal sealed partial class AgentHost
 {
     private const string TicketQueueKey = "ticketQueue";
+    private const string ClearCompletedKey = "ticketQueue.clearCompletedImmediately";
+
+    /// <summary>
+    /// Dev view toggle: complete tickets leave the queue at once, or (the default) on the first
+    /// refresh of the next day.
+    /// </summary>
+    public bool ClearCompletedImmediately
+    {
+        get => _store.GetState(ClearCompletedKey) == "true";
+        set
+        {
+            _store.SetState(ClearCompletedKey, value ? "true" : null);
+            Log.Info($"Ticket queue: complete tickets clear {(value ? "immediately" : "the next day")}");
+            CleanUpTicketQueue(DateTimeOffset.UtcNow);
+        }
+    }
+
+    /// <summary>
+    /// Takes complete tickets out of the queue, as <see cref="ClearCompletedImmediately"/> says.
+    /// Runs after every refresh, and when a ticket is marked complete.
+    /// </summary>
+    private void CleanUpTicketQueue(DateTimeOffset now)
+    {
+        var queue = TicketQueueList;
+        if (TicketQueue.CleanUp(queue, now, TimeZoneInfo.Local, ClearCompletedImmediately) is not { } cleaned) return;
+        _store.SetState(TicketQueueKey, TicketQueue.Serialize(cleaned));
+        if (cleaned.Count < queue.Count)
+            Log.Info($"Ticket queue: cleared {queue.Count - cleaned.Count} complete ticket(s)");
+        Changed?.Invoke();
+    }
 
     public IReadOnlyList<QueuedTicket> TicketQueueList => TicketQueue.Deserialize(_store.GetState(TicketQueueKey));
 
@@ -54,9 +84,11 @@ internal sealed partial class AgentHost
     {
         var queue = TicketQueueList;
         if (TicketQueue.IndexOf(queue, caseNumber) < 0) return;
-        _store.SetState(TicketQueueKey, TicketQueue.Serialize(TicketQueue.SetStatus(queue, caseNumber, status)));
+        var now = DateTimeOffset.UtcNow;
+        _store.SetState(TicketQueueKey, TicketQueue.Serialize(TicketQueue.SetStatus(queue, caseNumber, status, now)));
         Log.Info($"Ticket queue: case {caseNumber} {Display.TicketStatusLabel(status).ToLowerInvariant()}");
         Changed?.Invoke();
+        if (status == TicketStatus.Complete && ClearCompletedImmediately) CleanUpTicketQueue(now);
     }
 
     /// <summary>

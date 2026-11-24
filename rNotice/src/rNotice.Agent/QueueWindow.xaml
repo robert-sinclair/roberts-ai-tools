@@ -297,21 +297,19 @@
                                 <Setter Property="BorderThickness" Value="1" />
                                 <Setter Property="BorderBrush" Value="{DynamicResource {x:Static SystemColors.ActiveBorderBrushKey}}" />
                                 <Setter Property="ToolTip" Value="{Binding Tip}" />
+                                <Setter Property="Background" Value="{Binding Fill}" />
                             </Style>
                         </ListBox.ItemContainerStyle>
                         <ListBox.ItemTemplate>
                             <DataTemplate>
                                 <TextBlock x:Name="Line">
-                                    <Run Text="{Binding Marker, Mode=OneWay}" /><Hyperlink Click="OnTicketLink" Tag="{Binding CaseNumber}" Foreground="{Binding Colour}"><Run x:Name="Number" Text="{Binding CaseNumber, Mode=OneWay}" /></Hyperlink>
+                                    <Run Text="{Binding Marker, Mode=OneWay}" /><Hyperlink Click="OnTicketLink" Tag="{Binding CaseNumber}" Foreground="Black" TextDecorations="{x:Null}"><Run x:Name="Number" Text="{Binding CaseNumber, Mode=OneWay}" /></Hyperlink>
                                 </TextBlock>
                                 <DataTemplate.Triggers>
                                     <DataTrigger Binding="{Binding IsStarted}" Value="True">
                                         <Setter TargetName="Line" Property="FontWeight" Value="SemiBold" />
                                     </DataTrigger>
-                                    <DataTrigger Binding="{Binding IsComplete}" Value="True">
-                                        <Setter TargetName="Line" Property="Opacity" Value="0.5" />
-                                        <Setter TargetName="Line" Property="TextDecorations" Value="Strikethrough" />
-                                    </DataTrigger>
+
                                 </DataTemplate.Triggers>
                             </DataTemplate>
                         </ListBox.ItemTemplate>

@@ -8,7 +8,8 @@ namespace rNotice.Core.Items;
 /// joins the entry rather than adding another.
 /// </summary>
 public sealed record QueuedTicket(string CaseNumber, string Title, string? CaseUrl, DateTimeOffset AddedUtc, IReadOnlyList<Guid> ItemIds,
-    TicketStatus Status = TicketStatus.NotStarted);
+    TicketStatus Status = TicketStatus.NotStarted,
+    DateTimeOffset? CompletedUtc = null);
 
 /// <summary>Where you are with a queued ticket. Set from the queue strip's right-click menu.</summary>
 public enum TicketStatus { NotStarted, Started, Complete }
@@ -47,7 +48,8 @@ public static class TicketQueue
             ItemIds = existing.ItemIds.Concat(ticket.ItemIds).Distinct().ToList(),
             CaseUrl = string.IsNullOrEmpty(existing.CaseUrl) ? ticket.CaseUrl : existing.CaseUrl,
             // New mail on a case you'd finished: it's back to do.
-            Status = existing.Status == TicketStatus.Complete ? TicketStatus.NotStarted : existing.Status
+            Status = existing.Status == TicketStatus.Complete ? TicketStatus.NotStarted : existing.Status,
+            CompletedUtc = existing.Status == TicketStatus.Complete ? null : existing.CompletedUtc
         };
         return list;
     }
@@ -64,9 +66,40 @@ public static class TicketQueue
         return list;
     }
 
-    /// <summary>The ticket's status changed; its slot stays.</summary>
-    public static List<QueuedTicket> SetStatus(IReadOnlyList<QueuedTicket> queue, string caseNumber, TicketStatus status) =>
-        queue.Select(t => t.CaseNumber == caseNumber ? t with { Status = status } : t).ToList();
+    /// <summary>The ticket's status changed; its slot stays. Complete records when.</summary>
+    public static List<QueuedTicket> SetStatus(IReadOnlyList<QueuedTicket> queue, string caseNumber, TicketStatus status,
+        DateTimeOffset nowUtc) =>
+        queue.Select(t => t.CaseNumber != caseNumber || t.Status == status ? t
+            : t with { Status = status, CompletedUtc = status == TicketStatus.Complete ? nowUtc : null }).ToList();
+
+    /// <summary>
+    /// Complete tickets taken out of the queue: all of them when <paramref name="immediately"/>,
+    /// otherwise those completed before today (in <paramref name="zone"/>). A complete ticket with
+    /// no completion time (marked under 0.14.1) is given one now, so it goes tomorrow. Returns
+    /// null when nothing changed.
+    /// </summary>
+    public static List<QueuedTicket>? CleanUp(IReadOnlyList<QueuedTicket> queue, DateTimeOffset nowUtc, TimeZoneInfo zone, bool immediately)
+    {
+        var today = TimeZoneInfo.ConvertTime(nowUtc, zone).Date;
+        var changed = false;
+        var kept = new List<QueuedTicket>();
+        foreach (var t in queue)
+        {
+            if (t.Status != TicketStatus.Complete) { kept.Add(t); continue; }
+            if (immediately || t.CompletedUtc is { } done && TimeZoneInfo.ConvertTime(done, zone).Date < today)
+            {
+                changed = true;
+                continue;
+            }
+            if (t.CompletedUtc is null)
+            {
+                kept.Add(t with { CompletedUtc = nowUtc });
+                changed = true;
+            }
+            else kept.Add(t);
+        }
+        return changed ? kept : null;
+    }
 
     public static List<QueuedTicket> Remove(IReadOnlyList<QueuedTicket> queue, string caseNumber) =>
         queue.Where(t => t.CaseNumber != caseNumber).ToList();

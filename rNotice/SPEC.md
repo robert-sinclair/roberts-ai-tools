@@ -1428,6 +1428,20 @@ Nothing is selected while the tab is open, so **P**, **C**, **Del** and the rest
 act on — and the detail pane isn't showing an item you can't see. Typing was already safe: the key
 handler ignores keys raised from an editable text box.
 
+**Ticket queue: status as background colour, and complete tickets cleared (0.14.3, 2026-11-25).**
+Asked by Robert.
+- **Colours:** each box in the strip is filled by status, with the text in black. Not started is
+  white (the default), Started is grey (and still has ▶), Complete is soft green. This replaces
+  0.14.1's coloured text and strikethrough.
+- **Clean-up:** marking a ticket Complete records when. After every refresh (each source's poll),
+  complete tickets from an earlier day leave the queue. Today's stay, green, until the next day.
+  Tickets marked Complete under 0.14.1 have no time, so they're stamped at the first clean-up and
+  go the day after.
+- **Dev view → Ticket queue → "Clear complete tickets immediately"** (at the top, off by
+  default): when on, a ticket leaves the queue as soon as it's marked Complete. Turning it on clears
+  any complete tickets at once. Stored in the store's state (`ticketQueue.clearCompletedImmediately`).
+- Going back from Complete to Not started or Started clears the completion time.
+
 **Ticket queue strip and statuses (0.14.1, 2026-11-24).** Asked by Robert, after queueing 16
 tickets.
 - **The strip:** a narrow list of the queued case numbers, in queue order, left of the calendar,

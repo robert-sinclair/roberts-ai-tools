@@ -92,7 +92,7 @@ public class TicketStatusTests
     [Fact]
     public void Setting_a_status_keeps_the_order()
     {
-        var q = TicketQueue.SetStatus([T("A"), T("B"), T("C")], "B", TicketStatus.Started);
+        var q = TicketQueue.SetStatus([T("A"), T("B"), T("C")], "B", TicketStatus.Started, Make.Now);
         Assert.Equal(["A", "B", "C"], q.Select(t => t.CaseNumber));
         Assert.Equal(TicketStatus.Started, q[1].Status);
         Assert.Equal(TicketStatus.Started, TicketQueue.Deserialize(TicketQueue.Serialize(q))[1].Status);
@@ -103,5 +103,48 @@ public class TicketStatusTests
     {
         Assert.Equal(TicketStatus.Started, TicketQueue.Enqueue([T("A", TicketStatus.Started)], T("A"))[0].Status);
         Assert.Equal(TicketStatus.NotStarted, TicketQueue.Enqueue([T("A", TicketStatus.Complete)], T("A"))[0].Status);
+    }
+}
+
+public class TicketCleanUpTests
+{
+    private static readonly DateTimeOffset Noon = new(2026, 11, 24, 12, 0, 0, TimeSpan.Zero);
+
+    private static QueuedTicket T(string number, TicketStatus status = TicketStatus.NotStarted, DateTimeOffset? completed = null) =>
+        new(number, $"Case {number}", null, Noon, [Guid.NewGuid()], status, completed);
+
+    [Fact]
+    public void Complete_records_when_and_reopening_clears_it()
+    {
+        var q = TicketQueue.SetStatus([T("A")], "A", TicketStatus.Complete, Noon);
+        Assert.Equal(Noon, q[0].CompletedUtc);
+        Assert.Null(TicketQueue.SetStatus(q, "A", TicketStatus.Started, Noon)[0].CompletedUtc);
+    }
+
+    [Fact]
+    public void Next_day_clear_keeps_todays_and_removes_earlier_days()
+    {
+        var q = new[] { T("A"), T("B", TicketStatus.Complete, Noon.AddHours(-1)), T("C", TicketStatus.Complete, Noon.AddDays(-1)) };
+
+        var cleaned = TicketQueue.CleanUp(q, Noon, TimeZoneInfo.Utc, immediately: false)!;
+
+        Assert.Equal(["A", "B"], cleaned.Select(t => t.CaseNumber));
+    }
+
+    [Fact]
+    public void Immediate_clear_removes_every_complete_ticket()
+    {
+        var q = new[] { T("A", TicketStatus.Started), T("B", TicketStatus.Complete, Noon) };
+        Assert.Equal(["A"], TicketQueue.CleanUp(q, Noon, TimeZoneInfo.Utc, immediately: true)!.Select(t => t.CaseNumber));
+    }
+
+    [Fact]
+    public void Nothing_to_clear_returns_null_and_an_untimed_complete_goes_tomorrow()
+    {
+        Assert.Null(TicketQueue.CleanUp([T("A"), T("B", TicketStatus.Complete, Noon)], Noon, TimeZoneInfo.Utc, false));
+
+        var stamped = TicketQueue.CleanUp([T("B", TicketStatus.Complete)], Noon, TimeZoneInfo.Utc, false)!;
+        Assert.Equal(Noon, stamped.Single().CompletedUtc);
+        Assert.Empty(TicketQueue.CleanUp(stamped, Noon.AddDays(1), TimeZoneInfo.Utc, false)!);
     }
 }

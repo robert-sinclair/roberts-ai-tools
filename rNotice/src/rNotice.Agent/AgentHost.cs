@@ -254,6 +254,9 @@ internal sealed partial class AgentHost(Application app) : IDisposable
         finally
         {
             state.Running = false;
+            // The ticket queue's clean-up rides on every refresh: complete tickets from an
+            // earlier day go (or all of them, with the Dev view toggle).
+            CleanUpTicketQueue(DateTimeOffset.UtcNow);
             Changed?.Invoke();
         }
     }

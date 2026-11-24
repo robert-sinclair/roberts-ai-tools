@@ -10,6 +10,13 @@
             <TextBlock Opacity="0.7" TextWrapping="Wrap" Margin="0,0,0,12"
                        Text="New things live here until they have a proper place. Updates every second." />
 
+            <!-- Ticket queue -->
+            <TextBlock Text="Ticket queue" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,6" />
+            <CheckBox x:Name="ClearCompletedNow" Content="Clear complete tickets immediately"
+                      Checked="OnClearCompletedChanged" Unchecked="OnClearCompletedChanged" />
+            <TextBlock Opacity="0.6" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,16"
+                       Text="Off (the default): a ticket marked Complete stays in the queue, green, for the rest of the day, and goes at the first refresh the next day. On: it goes as soon as you mark it Complete." />
+
             <!-- Refresh timers -->
             <TextBlock Text="Timers" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,6" />
             <Grid x:Name="Timers">

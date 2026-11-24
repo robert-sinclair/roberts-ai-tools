@@ -259,19 +259,19 @@ public partial class QueueWindow : Window
         public bool IsComplete => Ticket.Status == TicketStatus.Complete;
         public string Marker => IsStarted ? "▶ " : "";
 
-        /// <summary>Not started blue (the default), Started orange, Complete green.</summary>
-        public Brush Colour => ColourOf(Ticket.Status);
+        /// <summary>The box's background: Not started white (the default), Started grey, Complete soft green.</summary>
+        public Brush Fill => FillOf(Ticket.Status);
 
-        public static Brush ColourOf(TicketStatus status) => status switch
+        public static Brush FillOf(TicketStatus status) => status switch
         {
             TicketStatus.Started => StartedBrush,
             TicketStatus.Complete => CompleteBrush,
             _ => NotStartedBrush
         };
 
-        private static readonly Brush NotStartedBrush = Frozen(0x2B, 0x6C, 0xB0);
-        private static readonly Brush StartedBrush = Frozen(0xC0, 0x5A, 0x00);
-        private static readonly Brush CompleteBrush = Frozen(0x2E, 0x7D, 0x32);
+        private static readonly Brush NotStartedBrush = Frozen(0xFF, 0xFF, 0xFF);
+        private static readonly Brush StartedBrush = Frozen(0xD6, 0xD6, 0xD6);
+        private static readonly Brush CompleteBrush = Frozen(0xCF, 0xEB, 0xCF);
 
         private static Brush Frozen(byte r, byte g, byte b)
         {
@@ -322,7 +322,7 @@ public partial class QueueWindow : Window
         {
             var entry = Entry(header, key, () => _host.SetTicketStatus(line.CaseNumber, status));
             entry.IsChecked = line.Ticket.Status == status;
-            entry.Foreground = TicketLine.ColourOf(status);
+            entry.Background = TicketLine.FillOf(status);
             menu.Items.Add(entry);
         }
         Status("_Not started", "N", TicketStatus.NotStarted);
