@@ -288,7 +288,7 @@ public partial class QueueWindow : Window
         }
         public string Tip => $"#{Slot} · {Display.TicketStatusLabel(Ticket.Status)}\n{Ticket.Title}" +
                              (string.IsNullOrEmpty(Ticket.CaseUrl) ? "\nNo case link yet: click opens the queue" : "\nClick to open the case (marks it started)") +
-                             "\nN, S, C: not started, started, complete";
+                             "\nN, S, C: not started, started, complete · P: plan";
     }
 
     private void FillTicketStrip()
@@ -337,6 +337,12 @@ public partial class QueueWindow : Window
             if (e.Key == Key.Enter)
             {
                 OpenTicket(line.Ticket);
+                e.Handled = true;
+                return true;
+            }
+            if (e.Key == Key.P)
+            {
+                _host.PlanTicket(line.CaseNumber, this);
                 e.Handled = true;
                 return true;
             }
@@ -396,6 +402,9 @@ public partial class QueueWindow : Window
         Status("_Started", "S", TicketStatus.Started);
         Status("_Complete", "C", TicketStatus.Complete);
         menu.Items.Add(new Separator());
+        var plan = Entry("_Plan…", "P", () => _host.PlanTicket(line.CaseNumber, this));
+        plan.FontWeight = FontWeights.SemiBold;
+        menu.Items.Add(plan);
         if (!string.IsNullOrEmpty(line.Ticket.CaseUrl))
             menu.Items.Add(Entry("Open case", "Enter", () => OpenTicket(line.Ticket)));
         menu.Items.Add(Entry("Open the queue…", "Q", () => _host.OpenTicketQueue(null, this)));

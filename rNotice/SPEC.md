@@ -1428,6 +1428,16 @@ Nothing is selected while the tab is open, so **P**, **C**, **Del** and the rest
 act on — and the detail pane isn't showing an item you can't see. Typing was already safe: the key
 handler ignores keys raised from an editable text box.
 
+**Plan from the ticket queue (0.14.6, 2026-11-26).** Asked by Robert.
+- **Plan…** on a queued ticket: the strip's right-click menu or **P** on the selected box, and a
+  **Plan…** button (or **P**) in the queue window. It opens the ordinary Plan dialog for a new
+  task. Cancelling there saves nothing.
+- The task is titled as the ticket, with "Case N - " in front if the title lacks the number. Its
+  description and link are the case link (looked up from the case map when the ticket has none).
+- Like a follow-up, it's a new item: the mails queued for the ticket stay in Done as Enqueued, and
+  the ticket keeps its slot and status.
+- In the queue window, the ticket you're enqueuing can't be planned until you press Enqueue.
+
 **Completed tickets tab (0.14.5, 2026-11-26).** Asked by Robert.
 - Complete tickets the clean-up takes out of the queue now move to a **Completed tickets** tab
   instead of being dropped: the first refresh of the next day, or at once with the Dev view toggle.

@@ -101,6 +101,20 @@ public static class TicketQueue
         return changed ? kept : null;
     }
 
+    /// <summary>
+    /// A task to plan for a queued ticket: titled as the ticket (with the case number in front if
+    /// the title lacks it), the case link as its description and its link. A new item, like a
+    /// follow-up: the mails queued for the ticket stay where they are.
+    /// </summary>
+    public static Item PlanDraft(QueuedTicket ticket, DateTimeOffset nowUtc)
+    {
+        var title = ticket.Title.Contains(ticket.CaseNumber, StringComparison.Ordinal)
+            ? ticket.Title
+            : $"Case {ticket.CaseNumber} - {ticket.Title}";
+        var draft = rNotice.Core.Scheduling.Created.From(title, ticket.CaseUrl ?? $"Case {ticket.CaseNumber}", nowUtc);
+        return string.IsNullOrEmpty(ticket.CaseUrl) ? draft : draft with { CaseUrl = ticket.CaseUrl };
+    }
+
     /// <summary>How many completed tickets the Completed tickets tab keeps.</summary>
     public const int CompletedKept = 500;
 

@@ -171,6 +171,19 @@ public class TicketCleanUpTests
     }
 
     [Fact]
+    public void Plan_draft_is_a_new_task_titled_with_the_case()
+    {
+        var linked = T("00035693") with { Title = "Login fails", CaseUrl = "https://example.my.salesforce.com/500x" };
+        var draft = TicketQueue.PlanDraft(linked, Noon);
+        Assert.Equal("Case 00035693 - Login fails", draft.Title);
+        Assert.Equal(linked.CaseUrl, draft.CaseUrl);
+        Assert.Equal(Source.Created, draft.Source);
+
+        var named = T("00035693") with { Title = "RE: Case 00035693 login fails" };
+        Assert.Equal("RE: Case 00035693 login fails", TicketQueue.PlanDraft(named, Noon).Title);
+    }
+
+    [Fact]
     public void Copy_text_is_one_ticket_per_line()
     {
         Assert.Equal("A - Case A\r\nB - Case B", TicketQueue.CopyText([T("A"), T("B")]));

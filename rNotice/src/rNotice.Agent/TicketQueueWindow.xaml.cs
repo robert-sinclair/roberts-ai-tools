@@ -72,6 +72,7 @@ public partial class TicketQueueWindow : Window
     private void OnSelection(object sender, SelectionChangedEventArgs e)
     {
         RemoveButton.IsEnabled = Selected is { IsPending: false };
+        PlanButton.IsEnabled = Selected is { IsPending: false };
         OpenButton.IsEnabled = !string.IsNullOrEmpty(Selected?.Ticket.CaseUrl);
     }
 
@@ -97,6 +98,15 @@ public partial class TicketQueueWindow : Window
 
     private void OnDoubleClick(object sender, MouseButtonEventArgs e) => OnOpen(sender, e);
 
+    /// <summary>
+    /// A task for the selected ticket. The ticket being enqueued isn't saved yet, so it can't be
+    /// planned here: Enqueue first.
+    /// </summary>
+    private void OnPlan(object sender, RoutedEventArgs e)
+    {
+        if (Selected is { IsPending: false } row) _host.PlanTicket(row.CaseNumber, this);
+    }
+
     private void OnSave(object sender, RoutedEventArgs e)
     {
         var enqueued = _pending is null ? null : _queue.First(t => t.CaseNumber == _pending.CaseNumber) with { ItemIds = _pending.ItemIds };
@@ -114,6 +124,7 @@ public partial class TicketQueueWindow : Window
             case Key.Up when ctrl: MoveSelected(-1); break;
             case Key.Down when ctrl: MoveSelected(+1); break;
             case Key.Delete: OnRemove(sender, e); break;
+            case Key.P when Keyboard.Modifiers == ModifierKeys.None: OnPlan(sender, e); break;
             case Key.Enter when Selected is not null && !ctrl && Keyboard.Modifiers == ModifierKeys.None &&
                                 !string.IsNullOrEmpty(Selected.Ticket.CaseUrl) && _pending is null:
                 OnOpen(sender, e);

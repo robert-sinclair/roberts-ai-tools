@@ -96,6 +96,30 @@ internal sealed partial class AgentHost
         window.ShowDialog();
     }
 
+    /// <summary>
+    /// Plan (P, or the menu) on a queued ticket: a new task for it, through the ordinary Plan
+    /// dialog. Cancelling there saves nothing. The ticket keeps its slot and status.
+    /// </summary>
+    public bool PlanTicket(string caseNumber, Window? owner)
+    {
+        if (TicketQueueList.FirstOrDefault(t => t.CaseNumber == caseNumber) is not { } ticket) return false;
+        var now = DateTimeOffset.UtcNow;
+        var draft = TicketQueue.PlanDraft(ticket, now);
+        if (string.IsNullOrEmpty(draft.CaseUrl)) draft = draft with { CaseUrl = CaseUrlFor(draft, now) };
+
+        if (ShowPlanDialog(draft, except: Guid.Empty, owner) is not { } dialog) return false;
+        draft = Retitled(draft, dialog);
+
+        _store.Save(draft.Plan(dialog.StartUtc, dialog.StartUtc is null ? null : dialog.Minutes,
+            dialog.Promote, dialog.Promote ? _settings.PlanAlertLeadMinutes : 0), now);
+        Log.Info(dialog.StartUtc is { } start
+            ? $"Ticket queue: case {caseNumber} planned for {Display.Time(start)}, {dialog.Minutes} min"
+            : $"Ticket queue: case {caseNumber} planned with no time");
+        Changed?.Invoke();
+        _ = PromoteAsync();
+        return true;
+    }
+
     /// <summary>From the queue strip's right-click menu: not started, started or complete.</summary>
     public void SetTicketStatus(string caseNumber, TicketStatus status)
     {

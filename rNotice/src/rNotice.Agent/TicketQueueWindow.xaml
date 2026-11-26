@@ -17,6 +17,8 @@
             <Button DockPanel.Dock="Left" Content="Move down" Padding="10,3" Margin="6,0,0,0" Click="OnDown" ToolTip="Ctrl+Down" />
             <Button x:Name="RemoveButton" DockPanel.Dock="Left" Content="Remove" Padding="10,3" Margin="6,0,0,0" Click="OnRemove"
                     ToolTip="Takes the ticket out of the queue (Del). Its mails stay in Done." />
+            <Button x:Name="PlanButton" DockPanel.Dock="Left" Content="Plan…" Padding="10,3" Margin="6,0,0,0" Click="OnPlan"
+                    ToolTip="Plans a task for the ticket, as Plan does anywhere else (P). The ticket stays in the queue." />
             <Button x:Name="OpenButton" DockPanel.Dock="Left" Content="Open case" Padding="10,3" Margin="6,0,0,0" Click="OnOpen"
                     ToolTip="Opens the case in Salesforce (Enter)" />
             <Button DockPanel.Dock="Right" Content="Cancel" Padding="12,3" Margin="6,0,0,0" IsCancel="True" Click="OnCancel"
