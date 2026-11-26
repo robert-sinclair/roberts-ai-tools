@@ -280,7 +280,8 @@ public partial class QueueWindow : Window
             return brush;
         }
         public string Tip => $"#{Slot} · {Display.TicketStatusLabel(Ticket.Status)}\n{Ticket.Title}" +
-                             (string.IsNullOrEmpty(Ticket.CaseUrl) ? "\nNo case link yet: click opens the queue" : "\nClick to open the case");
+                             (string.IsNullOrEmpty(Ticket.CaseUrl) ? "\nNo case link yet: click opens the queue" : "\nClick to open the case (marks it started)") +
+                             "\nN, S, C: not started, started, complete";
     }
 
     private void FillTicketStrip()
@@ -289,19 +290,78 @@ public partial class QueueWindow : Window
         var open = queue.Count(t => t.Status != TicketStatus.Complete);
         TicketStripHeader.Text = queue.Count == 0 ? "Queue" : $"Queue ({open})";
         var selected = (TicketStrip.SelectedItem as TicketLine)?.CaseNumber;
+        var hadFocus = TicketStrip.IsKeyboardFocusWithin;
         var lines = queue.Select((t, i) => new TicketLine(i + 1, t)).ToList();
         TicketStrip.ItemsSource = lines;
         TicketStrip.SelectedItem = lines.FirstOrDefault(l => l.CaseNumber == selected);
+        // The boxes are rebuilt on every change; keep the keys (N, S, C) on the strip.
+        if (hadFocus) FocusTicketStrip();
+    }
+
+    /// <summary>Keyboard focus on the selected box, once it exists, so N, S and C reach it.</summary>
+    private void FocusTicketStrip() => Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
+    {
+        if (TicketStrip.SelectedItem is { } line && TicketStrip.ItemContainerGenerator.ContainerFromItem(line) is ListBoxItem box) box.Focus();
+        else TicketStrip.Focus();
+    });
+
+    /// <summary>
+    /// N, S, C (status) and Enter (open) for the selected box, when the strip has the keyboard.
+    /// Item keys (Delete, P, W...) do nothing there, so they can't act on a hidden selection.
+    /// </summary>
+    private bool OnTicketStripKey(KeyEventArgs e)
+    {
+        if (!TicketStrip.IsKeyboardFocusWithin) return false;
+        if (Keyboard.Modifiers == ModifierKeys.None && TicketStrip.SelectedItem is TicketLine line)
+        {
+            TicketStatus? status = e.Key switch
+            {
+                Key.N => TicketStatus.NotStarted,
+                Key.S => TicketStatus.Started,
+                Key.C => TicketStatus.Complete,
+                _ => null
+            };
+            if (status is { } s)
+            {
+                _host.SetTicketStatus(line.CaseNumber, s);
+                e.Handled = true;
+                return true;
+            }
+            if (e.Key == Key.Enter)
+            {
+                OpenTicket(line.Ticket);
+                e.Handled = true;
+                return true;
+            }
+        }
+        // Window keys still work; arrows and the rest are the list's own.
+        return e.Key is not (Key.Escape or Key.F5 or Key.Left or Key.Right or Key.Q);
+    }
+
+    /// <summary>The case in Salesforce, marked started if it wasn't; the queue window when there's no link yet.</summary>
+    private void OpenTicket(QueuedTicket ticket)
+    {
+        if (string.IsNullOrEmpty(ticket.CaseUrl))
+        {
+            _host.OpenTicketQueue(null, this);
+            return;
+        }
+        AgentHost.OpenLink(ticket.CaseUrl);
+        if (ticket.Status == TicketStatus.NotStarted) _host.SetTicketStatus(ticket.CaseNumber, TicketStatus.Started);
     }
 
     private void OnOpenTicketQueue(object sender, RoutedEventArgs e) => _host.OpenTicketQueue(null, this);
 
-    /// <summary>A case number: the case in Salesforce, or the queue window when there's no link yet.</summary>
+    /// <summary>A case number clicked: selected, so N, S and C apply to it, then opened.</summary>
     private void OnTicketLink(object sender, RoutedEventArgs e)
     {
         var number = (string)((FrameworkContentElement)sender).Tag;
-        var ticket = _host.TicketQueueList.FirstOrDefault(t => t.CaseNumber == number);
-        if (!string.IsNullOrEmpty(ticket?.CaseUrl)) AgentHost.OpenLink(ticket.CaseUrl);
+        if (TicketStrip.Items.OfType<TicketLine>().FirstOrDefault(l => l.CaseNumber == number) is { } line)
+        {
+            TicketStrip.SelectedItem = line;
+            FocusTicketStrip();
+        }
+        if (_host.TicketQueueList.FirstOrDefault(t => t.CaseNumber == number) is { } ticket) OpenTicket(ticket);
         else _host.OpenTicketQueue(null, this);
     }
 
@@ -330,7 +390,7 @@ public partial class QueueWindow : Window
         Status("_Complete", "C", TicketStatus.Complete);
         menu.Items.Add(new Separator());
         if (!string.IsNullOrEmpty(line.Ticket.CaseUrl))
-            menu.Items.Add(Entry("Open case", "", () => AgentHost.OpenLink(line.Ticket.CaseUrl)));
+            menu.Items.Add(Entry("Open case", "Enter", () => OpenTicket(line.Ticket)));
         menu.Items.Add(Entry("Open the queue…", "Q", () => _host.OpenTicketQueue(null, this)));
     }
 
@@ -935,6 +995,7 @@ public partial class QueueWindow : Window
         if (e.OriginalSource is TextBoxBase { IsReadOnly: false } || Keyboard.Modifiers.HasFlag(ModifierKeys.Control) ||
             Keyboard.Modifiers.HasFlag(ModifierKeys.Alt))
             return;
+        if (OnTicketStripKey(e)) return;
 
         var selected = SelectedItem();
         switch (e.Key)

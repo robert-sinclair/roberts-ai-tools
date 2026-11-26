@@ -1428,6 +1428,17 @@ Nothing is selected while the tab is open, so **P**, **C**, **Del** and the rest
 act on — and the detail pane isn't showing an item you can't see. Typing was already safe: the key
 handler ignores keys raised from an editable text box.
 
+**Ticket queue strip: click marks Started; N, S, C without the menu (0.14.4, 2026-11-26).**
+Asked by Robert.
+- **Click:** clicking a case number opens the case and, if it was Not started, marks it Started.
+  Started and Complete tickets keep their status. A ticket with no case link opens the queue window
+  and keeps its status.
+- **Keys:** clicking a box (or its case number) selects it and gives the strip the keyboard. Then
+  **N**, **S** and **C** set the status and **Enter** opens the case, with no right-click menu.
+  The selection and focus stay on the box after the strip redraws.
+- While the strip has the keyboard, item keys (Del, P, W, F2...) do nothing, so they can't act on
+  the item selected elsewhere. Esc, F5, Left/Right and Q still work; Up/Down move through the strip.
+
 **Ticket queue: status as background colour, and complete tickets cleared (0.14.3, 2026-11-24).**
 Asked by Robert.
 - **Colours:** each box in the strip is filled by status, with the text in black. Not started is
