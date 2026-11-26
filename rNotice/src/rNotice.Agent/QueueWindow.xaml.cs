@@ -32,7 +32,7 @@ public partial class QueueWindow : Window
     private readonly AgentHost _host;
     private readonly DispatcherTimer _countdown = new() { Interval = TimeSpan.FromSeconds(1) };
 
-    private enum Area { Intake, Done, Calendar, Create, Jira }
+    private enum Area { Intake, Done, Calendar, Create, Jira, Tickets }
     private Area _area = Area.Intake;
     private Guid? _selected;
     private DateTimeOffset? _selectedStart;   // where a calendar selection was, to find the next one
@@ -83,6 +83,7 @@ public partial class QueueWindow : Window
 
         BuildCalendar();
         FillTicketStrip();
+        FillCompletedTickets();
         if (Tabs.SelectedItem == JiraTab) FillJira();
 
         // A calendar selection that's gone — done, dismissed, moved off this day — passes to the
@@ -201,6 +202,12 @@ public partial class QueueWindow : Window
             // have nothing to act on — and the detail pane isn't showing something you can't see.
             Select(null, Area.Create);
             Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () => CreateTitle.Focus());
+            return;
+        }
+        if (Tabs.SelectedItem == TicketsTab)
+        {
+            // Completed tickets aren't items: the item keys have nothing to act on here.
+            Select(null, Area.Tickets);
             return;
         }
         if (Tabs.SelectedItem == JiraTab)
@@ -392,6 +399,82 @@ public partial class QueueWindow : Window
         if (!string.IsNullOrEmpty(line.Ticket.CaseUrl))
             menu.Items.Add(Entry("Open case", "Enter", () => OpenTicket(line.Ticket)));
         menu.Items.Add(Entry("Open the queue…", "Q", () => _host.OpenTicketQueue(null, this)));
+    }
+
+    // ── Completed tickets tab ───────────────────────────────────────────────────────────────
+
+    private sealed record CompletedLine(QueuedTicket Ticket)
+    {
+        public string CaseNumber => Ticket.CaseNumber;
+        public string Title => Ticket.Title;
+        public string Completed => Ticket.CompletedUtc is { } t ? t.ToLocalTime().ToString("ddd MMM d") : "";
+    }
+
+    private void FillCompletedTickets()
+    {
+        var tickets = _host.CompletedTickets;
+        TicketsHeader.Text = tickets.Count == 0 ? "Completed tickets" : $"Completed tickets ({tickets.Count})";
+        var selected = CompletedList.SelectedItems.OfType<CompletedLine>().Select(l => l.CaseNumber).ToHashSet();
+        var lines = tickets.Select(t => new CompletedLine(t)).ToList();
+        CompletedList.ItemsSource = lines;
+        foreach (var line in lines.Where(l => selected.Contains(l.CaseNumber))) CompletedList.SelectedItems.Add(line);
+        TicketsNote.Text = tickets.Count == 0
+            ? "Complete tickets move here from the queue the next day (or at once, with the Dev view toggle)."
+            : "Newest first. Ctrl+A then Ctrl+C copies, one ticket per line.";
+        UpdateCompletedButtons();
+    }
+
+    /// <summary>The selected lines, in list order (not the order they were clicked).</summary>
+    private List<QueuedTicket> SelectedCompleted() =>
+        CompletedList.Items.OfType<CompletedLine>().Where(l => CompletedList.SelectedItems.Contains(l)).Select(l => l.Ticket).ToList();
+
+    private void OnCompletedSelection(object sender, SelectionChangedEventArgs e)
+    {
+        e.Handled = true;   // not a tab change
+        UpdateCompletedButtons();
+    }
+
+    private void UpdateCompletedButtons()
+    {
+        var any = CompletedList.SelectedItems.Count > 0;
+        CopyTicketsButton.IsEnabled = any;
+        RemoveTicketsButton.IsEnabled = any;
+    }
+
+    private void CopyTickets(IReadOnlyList<QueuedTicket> tickets)
+    {
+        if (tickets.Count == 0) return;
+        try
+        {
+            Clipboard.SetText(TicketQueue.CopyText(tickets));
+            TicketsNote.Text = $"Copied {tickets.Count} ticket(s).";
+        }
+        catch (System.Runtime.InteropServices.COMException)
+        {
+            TicketsNote.Text = "The clipboard is busy. Try again.";
+        }
+    }
+
+    private void OnCopyAllTickets(object sender, RoutedEventArgs e) => CopyTickets(_host.CompletedTickets);
+    private void OnCopySelectedTickets(object sender, RoutedEventArgs e) => CopyTickets(SelectedCompleted());
+
+    private void OnRemoveTickets(object sender, RoutedEventArgs e)
+    {
+        var numbers = SelectedCompleted().Select(t => t.CaseNumber).ToList();
+        if (numbers.Count > 0) _host.RemoveCompletedTickets(numbers);
+    }
+
+    private void OnCompletedKey(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.C && Keyboard.Modifiers == ModifierKeys.Control) OnCopySelectedTickets(sender, e);
+        else if (e.Key == Key.Delete && Keyboard.Modifiers == ModifierKeys.None) OnRemoveTickets(sender, e);
+        else return;
+        e.Handled = true;
+    }
+
+    private void OnCompletedDoubleClick(object sender, MouseButtonEventArgs e)
+    {
+        if ((CompletedList.SelectedItem as CompletedLine)?.Ticket.CaseUrl is { Length: > 0 } url) AgentHost.OpenLink(url);
     }
 
     // ── Jira ────────────────────────────────────────────────────────────────────────────────

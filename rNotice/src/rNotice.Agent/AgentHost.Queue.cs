@@ -14,6 +14,19 @@ internal sealed partial class AgentHost
 {
     private const string TicketQueueKey = "ticketQueue";
     private const string ClearCompletedKey = "ticketQueue.clearCompletedImmediately";
+    private const string CompletedTicketsKey = "ticketQueue.completed";
+
+    /// <summary>Tickets cleared from the queue, newest first: the Completed tickets tab.</summary>
+    public IReadOnlyList<QueuedTicket> CompletedTickets => TicketQueue.Deserialize(_store.GetState(CompletedTicketsKey));
+
+    /// <summary>Taken off the Completed tickets tab (Remove, or Del).</summary>
+    public void RemoveCompletedTickets(IReadOnlyCollection<string> caseNumbers)
+    {
+        var kept = CompletedTickets.Where(t => !caseNumbers.Contains(t.CaseNumber)).ToList();
+        _store.SetState(CompletedTicketsKey, TicketQueue.Serialize(kept));
+        Log.Info($"Completed tickets: removed {caseNumbers.Count}");
+        Changed?.Invoke();
+    }
 
     /// <summary>
     /// Dev view toggle: complete tickets leave the queue at once, or (the default) on the first
@@ -39,8 +52,12 @@ internal sealed partial class AgentHost
         var queue = TicketQueueList;
         if (TicketQueue.CleanUp(queue, now, TimeZoneInfo.Local, ClearCompletedImmediately) is not { } cleaned) return;
         _store.SetState(TicketQueueKey, TicketQueue.Serialize(cleaned));
-        if (cleaned.Count < queue.Count)
-            Log.Info($"Ticket queue: cleared {queue.Count - cleaned.Count} complete ticket(s)");
+        var cleared = queue.Where(t => TicketQueue.IndexOf(cleaned, t.CaseNumber) < 0).ToList();
+        if (cleared.Count > 0)
+        {
+            _store.SetState(CompletedTicketsKey, TicketQueue.Serialize(TicketQueue.AddCompleted(CompletedTickets, cleared, now)));
+            Log.Info($"Ticket queue: moved {cleared.Count} complete ticket(s) to Completed tickets");
+        }
         Changed?.Invoke();
     }
 

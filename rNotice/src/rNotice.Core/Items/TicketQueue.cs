@@ -101,6 +101,25 @@ public static class TicketQueue
         return changed ? kept : null;
     }
 
+    /// <summary>How many completed tickets the Completed tickets tab keeps.</summary>
+    public const int CompletedKept = 500;
+
+    /// <summary>
+    /// Tickets cleared from the queue, added to the completed list: newest first. A case completed
+    /// again moves to the top rather than showing twice. Keeps <see cref="CompletedKept"/>.
+    /// </summary>
+    public static List<QueuedTicket> AddCompleted(IReadOnlyList<QueuedTicket> completed, IEnumerable<QueuedTicket> cleared, DateTimeOffset nowUtc)
+    {
+        var added = cleared.Select(t => t with { Status = TicketStatus.Complete, CompletedUtc = t.CompletedUtc ?? nowUtc })
+            .OrderByDescending(t => t.CompletedUtc).ToList();
+        var numbers = added.Select(t => t.CaseNumber).ToHashSet();
+        return added.Concat(completed.Where(t => !numbers.Contains(t.CaseNumber))).Take(CompletedKept).ToList();
+    }
+
+    /// <summary>For the clipboard: one ticket per line, "case - title".</summary>
+    public static string CopyText(IEnumerable<QueuedTicket> tickets) =>
+        string.Join("\r\n", tickets.Select(t => $"{t.CaseNumber} - {t.Title}"));
+
     public static List<QueuedTicket> Remove(IReadOnlyList<QueuedTicket> queue, string caseNumber) =>
         queue.Where(t => t.CaseNumber != caseNumber).ToList();
 

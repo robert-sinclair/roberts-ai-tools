@@ -147,4 +147,32 @@ public class TicketCleanUpTests
         Assert.Equal(Noon, stamped.Single().CompletedUtc);
         Assert.Empty(TicketQueue.CleanUp(stamped, Noon.AddDays(1), TimeZoneInfo.Utc, false)!);
     }
+
+    [Fact]
+    public void Cleared_tickets_go_to_the_top_of_the_completed_list_once_each()
+    {
+        var earlier = new[] { T("A", TicketStatus.Complete, Noon.AddDays(-3)), T("B", TicketStatus.Complete, Noon.AddDays(-2)) };
+
+        var list = TicketQueue.AddCompleted(earlier, [T("C", TicketStatus.Complete, Noon.AddHours(-2)), T("A", TicketStatus.Complete, Noon)], Noon);
+
+        Assert.Equal(["A", "C", "B"], list.Select(t => t.CaseNumber));
+    }
+
+    [Fact]
+    public void Completed_list_is_capped_and_untimed_tickets_are_stamped()
+    {
+        var many = Enumerable.Range(0, TicketQueue.CompletedKept).Select(i => T($"X{i}", TicketStatus.Complete, Noon.AddDays(-1))).ToList();
+
+        var list = TicketQueue.AddCompleted(many, [T("N", TicketStatus.Complete)], Noon);
+
+        Assert.Equal(TicketQueue.CompletedKept, list.Count);
+        Assert.Equal("N", list[0].CaseNumber);
+        Assert.Equal(Noon, list[0].CompletedUtc);
+    }
+
+    [Fact]
+    public void Copy_text_is_one_ticket_per_line()
+    {
+        Assert.Equal("A - Case A\r\nB - Case B", TicketQueue.CopyText([T("A"), T("B")]));
+    }
 }

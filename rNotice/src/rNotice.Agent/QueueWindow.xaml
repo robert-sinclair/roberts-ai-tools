@@ -160,6 +160,34 @@
                             <ListBox.ContextMenu><ContextMenu /></ListBox.ContextMenu>
                         </ListBox>
                     </TabItem>
+                    <!-- Tickets cleared from the queue: the next day, or at once with the Dev view toggle. -->
+                    <TabItem x:Name="TicketsTab">
+                        <TabItem.Header>
+                            <TextBlock x:Name="TicketsHeader" Text="Completed tickets" FontWeight="SemiBold" />
+                        </TabItem.Header>
+                        <DockPanel Margin="6">
+                            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6" LastChildFill="False">
+                                <Button DockPanel.Dock="Right" Content="Copy all" Click="OnCopyAllTickets" Padding="14,3" FontWeight="SemiBold"
+                                        ToolTip="Copies every ticket here, one per line: case number - title" />
+                                <Button x:Name="CopyTicketsButton" DockPanel.Dock="Right" Content="Copy selected" Click="OnCopySelectedTickets"
+                                        Padding="12,3" Margin="0,0,8,0" IsEnabled="False" ToolTip="Ctrl+C" />
+                                <Button x:Name="RemoveTicketsButton" DockPanel.Dock="Right" Content="Remove" Click="OnRemoveTickets"
+                                        Padding="12,3" Margin="0,0,8,0" IsEnabled="False" ToolTip="Takes the selected tickets off this list (Del)" />
+                                <TextBlock x:Name="TicketsNote" DockPanel.Dock="Left" VerticalAlignment="Center" Opacity="0.75" FontSize="12"
+                                           TextTrimming="CharacterEllipsis" />
+                            </DockPanel>
+                            <ListView x:Name="CompletedList" SelectionMode="Extended" SelectionChanged="OnCompletedSelection"
+                                      KeyDown="OnCompletedKey" MouseDoubleClick="OnCompletedDoubleClick">
+                                <ListView.View>
+                                    <GridView>
+                                        <GridViewColumn Header="Completed" Width="110" DisplayMemberBinding="{Binding Completed}" />
+                                        <GridViewColumn Header="Case" Width="90" DisplayMemberBinding="{Binding CaseNumber}" />
+                                        <GridViewColumn Header="Title" Width="440" DisplayMemberBinding="{Binding Title}" />
+                                    </GridView>
+                                </ListView.View>
+                            </ListView>
+                        </DockPanel>
+                    </TabItem>
                     <!-- Something that arrived nowhere: type it, then plan it like anything else. -->
                     <TabItem x:Name="CreateTab">
                         <TabItem.Header>

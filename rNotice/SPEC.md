@@ -1428,6 +1428,18 @@ Nothing is selected while the tab is open, so **P**, **C**, **Del** and the rest
 act on — and the detail pane isn't showing an item you can't see. Typing was already safe: the key
 handler ignores keys raised from an editable text box.
 
+**Completed tickets tab (0.14.5, 2026-11-26).** Asked by Robert.
+- Complete tickets the clean-up takes out of the queue now move to a **Completed tickets** tab
+  instead of being dropped: the first refresh of the next day, or at once with the Dev view toggle.
+  Tickets cleared before 0.14.5 were dropped and aren't there.
+- Columns: Completed (date), Case, Title. Newest first. A case completed again moves to the top
+  rather than showing twice.
+- **Copy all**, **Copy selected** (Ctrl+C; Ctrl+A selects all): one ticket per line,
+  `case - title`, in list order. **Remove** (Del) takes tickets off the list. Double-click opens the
+  case.
+- Kept in the store's state, encrypted (`ticketQueue.completed`): case number, title, link and
+  completion time, the same fields the queue already held. Capped at the newest 500.
+
 **Ticket queue strip: click marks Started; N, S, C without the menu (0.14.4, 2026-11-26).**
 Asked by Robert.
 - **Click:** clicking a case number opens the case and, if it was Not started, marks it Started.
