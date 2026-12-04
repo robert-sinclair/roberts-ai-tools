@@ -82,4 +82,15 @@ public static class Promotion
         }
         return steps;
     }
+
+    /// <summary>
+    /// The item once its event was deleted in Outlook (Robert, 2026-12-04): deleting it means you
+    /// don't want the reminder either. A planned task goes back to Intake with a note, its time
+    /// cleared, so nothing fires. A Done one stays Done and just forgets the event.
+    /// </summary>
+    public static Item WhenLost(Item item, DateTimeOffset nowUtc) =>
+        (item.Stage == Stage.Planned ? item.StopWork(nowUtc).BackToIntake("Deleted from your Outlook calendar", nowUtc) : item) with
+        {
+            PromoteToCalendar = false, CalendarEventId = null, CalendarStartUtc = null, CalendarEndUtc = null
+        };
 }

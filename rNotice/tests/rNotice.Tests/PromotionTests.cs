@@ -65,6 +65,21 @@ public class PromotionTests
     }
 
     [Fact]
+    public void Deleted_in_Outlook_sends_a_planned_task_back_to_Intake_with_no_reminder()
+    {
+        var lost = Promotion.WhenLost(Synced(60), Now);
+        Assert.Equal((Stage.Intake, (DateTimeOffset?)null, (DateTimeOffset?)null, (string?)null, false, "Deleted from your Outlook calendar"),
+            (lost.Stage, lost.PlannedStartUtc, lost.FireAtUtc, lost.CalendarEventId, lost.PromoteToCalendar, lost.Note));
+    }
+
+    [Fact]
+    public void Deleted_in_Outlook_leaves_a_done_task_done()
+    {
+        var lost = Promotion.WhenLost(Synced(60) with { Stage = Stage.Done }, Now);
+        Assert.Equal((Stage.Done, (string?)null), (lost.Stage, lost.CalendarEventId));
+    }
+
+    [Fact]
     public void Done_keeps_its_event_as_a_record() =>
         Assert.Empty(Promotion.Plan([Synced(60) with { Stage = Stage.Done }],
             Events(new PromotedEvent("evt-1", Now.AddMinutes(60), Now.AddMinutes(90))), WinStart, WinEnd, 30));

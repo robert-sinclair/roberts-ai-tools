@@ -759,8 +759,9 @@ What else the spike showed:
   Intake, or plan with no time, and the event is deleted. A task sent back to Intake by a
   meeting clash loses its event the same way.
 - **It follows Outlook.** Move the event in Outlook and the plan moves to match, with a note:
-  "Moved in Outlook to Fri 14:00". Delete it in Outlook and the task stays planned, stops being
-  promoted, and says so. **This replaces "flag it, change nothing" for these two cases**: the
+  "Moved in Outlook to Fri 14:00". Delete it in Outlook and the task goes back to Intake with
+  the note "Deleted from your Outlook calendar", its time cleared so no reminder fires (changed
+  in 0.14.7; before, it stayed planned and still reminded you). **This replaces "flag it, change nothing" for these two cases**: the
   event is yours and you moved it on purpose, so a flag would only ask you to repeat yourself.
   A deletion only counts once the calendar has actually been read, and only inside the window
   read (now − 1 h to the horizon), so an outage or a far-off plan can't look like a deletion.
@@ -1427,6 +1428,14 @@ happening, so an unlinked case is visible rather than silent.
 Nothing is selected while the tab is open, so **P**, **C**, **Del** and the rest have nothing to
 act on — and the detail pane isn't showing an item you can't see. Typing was already safe: the key
 handler ignores keys raised from an editable text box.
+
+**An event deleted in Outlook sends its task back to Intake (0.14.7, 2026-12-04).** Asked by
+Robert, after "fix asu test" reminded him at 12:30 although he'd deleted its event at 12:05.
+- Before, deleting rNotice's event in Outlook took the task off the calendar but left it planned,
+  so its pop-up still fired. Now a planned task goes back to Intake with the note "Deleted from
+  your Outlook calendar". Its time is cleared, so no reminder fires; plan it again if you want it.
+- A Done task whose event is deleted stays Done and just forgets the event.
+- Still only counted once the calendar has been read, and only inside the window read.
 
 **Plan from the ticket queue (0.14.6, 2026-11-26).** Asked by Robert.
 - **Plan…** on a queued ticket: the strip's right-click menu or **P** on the selected box, and a

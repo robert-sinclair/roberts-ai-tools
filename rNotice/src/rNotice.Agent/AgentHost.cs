@@ -1745,13 +1745,17 @@ internal sealed partial class AgentHost(Application app) : IDisposable
                         break;
                     }
                     case PromotionKind.Lost:
-                        Save(item.Id, i => i with
-                        {
-                            PromoteToCalendar = false, CalendarEventId = null, CalendarStartUtc = null, CalendarEndUtc = null,
-                            Note = "Removed from your Outlook calendar; still planned here", NoteLink = null
-                        });
-                        Log.Info($"Calendar: '{item.Title}' was deleted in Outlook; still planned, no longer on the calendar");
+                    {
+                        // Deleting the event means you don't want the reminder either (Robert,
+                        // 2026-12-04): a planned task goes back to Intake with a note, its time
+                        // cleared. A Done one stays Done and just forgets the event.
+                        var planned = item.Stage == Stage.Planned;
+                        Save(item.Id, i => Promotion.WhenLost(i, DateTimeOffset.UtcNow));
+                        Log.Info(planned
+                            ? $"Calendar: '{item.Title}' was deleted in Outlook; back to Intake"
+                            : $"Calendar: '{item.Title}' was deleted in Outlook; stays Done");
                         break;
+                    }
                 }
             }
             catch (Exception ex)
