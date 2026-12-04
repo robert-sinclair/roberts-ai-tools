@@ -1429,6 +1429,15 @@ Nothing is selected while the tab is open, so **P**, **C**, **Del** and the rest
 act on — and the detail pane isn't showing an item you can't see. Typing was already safe: the key
 handler ignores keys raised from an editable text box.
 
+**Every case number in a description is a link (0.14.8, 2026-12-04).** Asked by Robert, for a
+"Ticket review" task whose description lists a dozen cases, one per line.
+- Before, only the item's own case number was a link. Now every case number in the title and the
+  description links to its case: "Case 00038038" and bare 000xxxxx numbers alike.
+- The link comes from the case map. A number the map doesn't know stays plain text.
+- Case numbers in the descriptions of tasks you created (not mail or chat text) are added to the
+  routine's case lookup, so they link once it answers. Same lookup as before: case number in,
+  record ID out, kept in the case map.
+
 **An event deleted in Outlook sends its task back to Intake (0.14.7, 2026-12-04).** Asked by
 Robert, after "fix asu test" reminded him at 12:30 although he'd deleted its event at 12:05.
 - Before, deleting rNotice's event in Outlook took the task off the calendar but left it planned,

@@ -36,6 +36,19 @@ public static class CaseLinks
     public static string? FindCaseNumber(string? text) =>
         text is not null && CaseNumber.Match(text) is { Success: true } m ? m.Groups["n"].Value : null;
 
+    /// <summary>
+    /// Every case number in the text, in order, with where its digits start: "Case 00038038"
+    /// and bare 000xxxxx numbers alike. A number counts once per place it appears.
+    /// </summary>
+    public static IReadOnlyList<(int Index, string Number)> CaseNumbersIn(string? text)
+    {
+        if (string.IsNullOrEmpty(text)) return [];
+        var found = new SortedDictionary<int, string>();
+        foreach (Match m in CaseNumber.Matches(text)) found[m.Groups["n"].Index] = m.Groups["n"].Value;
+        foreach (Match m in BareCaseNumber.Matches(text)) found.TryAdd(m.Groups["n"].Index, m.Groups["n"].Value);
+        return found.Select(f => (f.Key, f.Value)).ToList();
+    }
+
     /// <summary>The first Case record ID in a Salesforce link in the text, as 18 characters, or null.</summary>
     public static string? FindRecordId(string? text) =>
         text is not null && RecordInLink.Match(text) is { Success: true } m ? To18(m.Groups["id"].Value) : null;

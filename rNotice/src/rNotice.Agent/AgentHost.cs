@@ -538,9 +538,13 @@ internal sealed partial class AgentHost(Application app) : IDisposable
         }
         if (_caseLookup is not null) return;
 
-        var numbers = _store.List(Stage.Intake, Stage.Planned)
+        var open = _store.List(Stage.Intake, Stage.Planned);
+        var numbers = open
             .Where(Routine.NeedsCaseLink)
             .Select(i => Routine.CaseNumberOf(i)!)
+            // Case numbers you typed into a task's description, so each shows as a link.
+            .Concat(open.Where(i => i.Source == Source.Created)
+                        .SelectMany(i => CaseLinks.CaseNumbersIn(i.Snippet).Select(c => c.Number)))
             .Distinct()
             .Where(n => _store.CaseRecordId(n) is null &&
                         !(_caseAsked.TryGetValue(n, out var asked) && now - asked < Routine.CaseRetry))
@@ -585,6 +589,7 @@ internal sealed partial class AgentHost(Application app) : IDisposable
         RoutineNote($"case lookup {requestId}: found {found.Count} of {asked.Count}" +
                     (missing.Count > 0 ? $"; not found {string.Join(", ", missing)} (asked again in a day)" : ""));
         LinkCasesFromMap(now);
+        if (found.Count > 0) Changed?.Invoke();   // descriptions redraw their new case links
     }
 
     private void RoutineNote(string line)
@@ -1488,6 +1493,10 @@ internal sealed partial class AgentHost(Application app) : IDisposable
 
     /// <summary>Whether the case map already knows this number — what the Create tab reports.</summary>
     public bool KnownCase(string caseNumber) => _store.CaseRecordId(caseNumber) is not null;
+
+    /// <summary>The Lightning link for a case in the case map, or null. Reads only.</summary>
+    public string? KnownCaseUrl(string caseNumber) =>
+        _store.CaseRecordId(caseNumber) is { } recordId ? CaseLinks.LightningUrl(_settings.SalesforceUrl, recordId) : null;
 
     /// <summary>
     /// The Salesforce link a new item should start with: a record ID already written into its

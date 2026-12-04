@@ -19,6 +19,16 @@ public class CaseLinksTests
         Assert.Equal("500N300001MapmwIAB", CaseLinks.To18("500N300001Mapmw"));
 
     [Fact]
+    public void Every_case_number_in_a_description_with_its_place()
+    {
+        var text = "00037797\n00037960 - roles app\nsee Case 00038038 and 00038038 again\nbuild 12.9.00038000 no";
+        var found = CaseLinks.CaseNumbersIn(text);
+        Assert.Equal(["00037797", "00037960", "00038038", "00038038"], found.Select(f => f.Number));
+        Assert.All(found, f => Assert.Equal(f.Number, text.Substring(f.Index, 8)));
+        Assert.Empty(CaseLinks.CaseNumbersIn(null));
+    }
+
+    [Fact]
     public void Record_ID_from_the_Case_Assignment_email_link()
     {
         // The href in the real Case Assignment notification.

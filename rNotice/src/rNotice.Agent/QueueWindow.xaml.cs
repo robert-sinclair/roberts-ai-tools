@@ -745,20 +745,23 @@ public partial class QueueWindow : Window
         Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () => CalScroll.ScrollToVerticalOffset(Math.Max(0, Y(start) - HourPx)));
     }
 
+    /// <summary>
+    /// Text with its case numbers as links: the item's own case to its link, any other case
+    /// rNotice knows (the case map) to that case. A number nothing knows yet stays plain text.
+    /// </summary>
     private void AddWithCase(Paragraph paragraph, string text, string? caseNumber, string? caseUrl)
     {
-        if (caseNumber is null || caseUrl is null || !text.Contains(caseNumber))
+        var at = 0;
+        foreach (var (index, number) in CaseLinks.CaseNumbersIn(text))
         {
-            if (text.Length > 0) paragraph.Inlines.Add(new Run(text));
-            return;
+            if (index < at) continue;
+            var url = number == caseNumber && caseUrl is not null ? caseUrl : _host.KnownCaseUrl(number);
+            if (url is null) continue;
+            if (index > at) paragraph.Inlines.Add(new Run(text[at..index]));
+            paragraph.Inlines.Add(Link(number, url, "Open the case in Salesforce"));
+            at = index + number.Length;
         }
-
-        var parts = text.Split(caseNumber);
-        for (var p = 0; p < parts.Length; p++)
-        {
-            if (p > 0) paragraph.Inlines.Add(Link(caseNumber, caseUrl, "Open the case in Salesforce"));
-            if (parts[p].Length > 0) paragraph.Inlines.Add(new Run(parts[p]));
-        }
+        if (at < text.Length) paragraph.Inlines.Add(new Run(text[at..]));
     }
 
     private Hyperlink Link(string text, string url, string tip)
