@@ -223,6 +223,9 @@ public partial class AlertWindow : Window
 
     private void OnOpen(object sender, RoutedEventArgs e) => AgentHost.OpenLink(ItemOf(sender)?.SourceRef);
 
+    /// <summary>The case named in the title, in Salesforce. The pop-up stays.</summary>
+    private void OnOpenCase(object sender, RoutedEventArgs e) => AgentHost.OpenLink(ItemOf(sender)?.CaseUrl);
+
     /// <summary>
     /// Opens the call, notes it as joined, and takes the meeting off this window. It doesn't mark the meeting done:
     /// the item goes by itself when the meeting ends, and a Done meeting that's later moved used

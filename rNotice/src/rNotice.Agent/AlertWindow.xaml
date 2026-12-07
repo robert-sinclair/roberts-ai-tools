@@ -58,6 +58,11 @@
                             IsEnabled="{Binding CanSendBack}" ToolTip="{Binding SendBackTip}" ToolTipService.ShowOnDisabled="True" />
                     <Button Content="{Binding OpenLabel}" Tag="{Binding Id}" Click="OnOpen" Style="{StaticResource MeetingButton}"
                             IsEnabled="{Binding HasSource}" ToolTip="{Binding OpenTip}" ToolTipService.ShowOnDisabled="True" />
+                    <!-- Only when the title names a case rNotice has a link for: the one button that
+                         comes and goes, so it sits after Open and moves nothing before it. -->
+                    <Button Content="{Binding OpenCaseLabel}" Tag="{Binding Id}" Click="OnOpenCase" Style="{StaticResource MeetingButton}"
+                            FontWeight="SemiBold" Visibility="{Binding HasCaseInTitle, Converter={StaticResource Visible}}"
+                            ToolTip="Opens the case in Salesforce" />
                     <Button Content="Follow up" Tag="{Binding Id}" Click="OnFollowUp" Style="{StaticResource MeetingButton}"
                             ToolTip="Plans a new 'Follow up - ...' a week on. This one is left as it is." />
                 </WrapPanel>

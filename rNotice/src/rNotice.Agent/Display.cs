@@ -281,6 +281,9 @@ public sealed class ItemView(Item item) : System.ComponentModel.INotifyPropertyC
     private int CaseAt => HasCaseLink ? Item.Title.IndexOf(CaseNumber!, StringComparison.Ordinal) : -1;
 
     public bool HasCaseInTitle => CaseAt >= 0;
+
+    /// <summary>The pop-up's case button: "Open case 00038038".</summary>
+    public string OpenCaseLabel => HasCaseInTitle ? $"Open case {CaseNumber}" : "";
     public bool HasPlainTitle => !HasCaseInTitle;
     public string TitleLead => HasCaseInTitle ? Item.Title[..CaseAt] : Item.Title;
     public string TitleTail => HasCaseInTitle ? Item.Title[(CaseAt + CaseNumber!.Length)..] : "";

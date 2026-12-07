@@ -1429,6 +1429,12 @@ Nothing is selected while the tab is open, so **P**, **C**, **Del** and the rest
 act on — and the detail pane isn't showing an item you can't see. Typing was already safe: the key
 handler ignores keys raised from an editable text box.
 
+**Open case button on the pop-up (0.14.9, 2026-12-07).** Asked by Robert.
+- When the title names a case rNotice has a link for, the pop-up shows **Open case 00038038**.
+  It opens the case in Salesforce, and the pop-up stays.
+- It is the one button that comes and goes, so it sits after **Open** and moves nothing before it.
+  With no case, or no link for it yet, it isn't shown.
+
 **Every case number in a description is a link (0.14.8, 2026-12-04).** Asked by Robert, for a
 "Ticket review" task whose description lists a dozen cases, one per line.
 - Before, only the item's own case number was a link. Now every case number in the title and the
