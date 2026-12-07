@@ -1429,6 +1429,11 @@ Nothing is selected while the tab is open, so **P**, **C**, **Del** and the rest
 act on — and the detail pane isn't showing an item you can't see. Typing was already safe: the key
 handler ignores keys raised from an editable text box.
 
+**Open case also starts work and clears the pop-up (0.14.10, 2026-12-07).** Asked by Robert.
+- **Open case 00038038** now opens the case, marks the task Working on it (unless it already is),
+  and closes the pop-up and the dim. Anything else the pop-up showed stays in the queue, as
+  **Close** leaves it.
+
 **Open case button on the pop-up (0.14.9, 2026-12-07).** Asked by Robert.
 - When the title names a case rNotice has a link for, the pop-up shows **Open case 00038038**.
   It opens the case in Salesforce, and the pop-up stays.

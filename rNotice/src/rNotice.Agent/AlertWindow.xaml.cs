@@ -223,8 +223,18 @@ public partial class AlertWindow : Window
 
     private void OnOpen(object sender, RoutedEventArgs e) => AgentHost.OpenLink(ItemOf(sender)?.SourceRef);
 
-    /// <summary>The case named in the title, in Salesforce. The pop-up stays.</summary>
-    private void OnOpenCase(object sender, RoutedEventArgs e) => AgentHost.OpenLink(ItemOf(sender)?.CaseUrl);
+    /// <summary>
+    /// The case named in the title, in Salesforce, and you're on it: the task is marked Working
+    /// on it (unless it already is), and the pop-up and the dim go. Anything else the pop-up
+    /// showed stays in the queue, as Close leaves it.
+    /// </summary>
+    private void OnOpenCase(object sender, RoutedEventArgs e)
+    {
+        if (ItemOf(sender) is not { } item) return;
+        if (item.IsOpen && !item.IsWorking) _host.StartWork(item.Id);
+        AgentHost.OpenLink(item.CaseUrl);
+        Close();   // closing also clears the dim
+    }
 
     /// <summary>
     /// Opens the call, notes it as joined, and takes the meeting off this window. It doesn't mark the meeting done:
