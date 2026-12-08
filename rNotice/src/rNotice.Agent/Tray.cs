@@ -37,6 +37,7 @@ internal sealed class Tray : IDisposable
     private readonly WinForms.ToolStripMenuItem _signInItem;
     private readonly WinForms.ToolStripMenuItem _startupItem;
     private readonly WinForms.ToolStripMenuItem _captureItem;
+    private readonly WinForms.ToolStripMenuItem _reportItem;
     private readonly Dictionary<TrayState, Drawing.Icon> _icons = [];
     private readonly List<IntPtr> _handles = [];
 
@@ -60,6 +61,17 @@ internal sealed class Tray : IDisposable
         })
         { Checked = _host.HideFromCapture };
 
+        // The work report (P2.7): off by default.
+        _reportItem = new WinForms.ToolStripMenuItem("Work report every 30 min", null, (_, _) =>
+        {
+            _host.SetWorkReport(!_host.WorkReportEnabled);
+            _reportItem!.Checked = _host.WorkReportEnabled;
+        })
+        {
+            Checked = _host.WorkReportEnabled,
+            ToolTipText = "At :29 and :59 in work hours, asks what you worked on and adds it to work-report.xlsx in OneDrive"
+        };
+
         var menu = new WinForms.ContextMenuStrip();
         menu.Items.AddRange(
         [
@@ -72,6 +84,7 @@ internal sealed class Tray : IDisposable
             new WinForms.ToolStripMenuItem("Preview meeting alert", null, (_, _) => _host.PreviewMeetingAlert()),
             new WinForms.ToolStripMenuItem("Ticket queue…", null, (_, _) => _host.OpenTicketQueue(null, null)),
             new WinForms.ToolStripMenuItem("Dev view", null, (_, _) => _host.OpenDevView()),
+            _reportItem,
             new WinForms.ToolStripSeparator(),
             new WinForms.ToolStripMenuItem("Ignored senders…", null, (_, _) => _host.OpenIgnoredSenders()),
             new WinForms.ToolStripMenuItem("Watched Teams chats…", null, (_, _) => _host.OpenWatchedChats()),

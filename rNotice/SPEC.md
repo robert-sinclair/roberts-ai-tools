@@ -1378,7 +1378,8 @@ items are step 7's open work.
   - *Windows notifications that aren't about an item* ("Moved back to Intake", "Workbook
     created", errors). Proposed: keep them. They're status, not prompts.
 
-- **P2.7 Work report every half hour.** *Asked by Robert, 2026-12-08. Spec only, not built.*
+- **P2.7 Work report every half hour.** *Asked by Robert, 2026-12-08.* **Built 2026-12-08
+  (0.15.0)** with the proposed answers below.
   Every 30 minutes rNotice asks what you worked on, and keeps the answers in a spreadsheet.
 
   **Requirements (Robert's words):**
@@ -1390,12 +1391,12 @@ items are step 7's open work.
 
   **On and off.**
   - Tray menu: **Work report every 30 min**, with a check mark when on. Setting
-    `workReport.enabled`, default false.
+    `workReportEnabled` in settings.json, default false; the file name is `workReportFile`.
   - It goes in the tray menu, not the Dev view, because Robert asked for it there.
-  - Turning it on creates the file if it's missing (below). The first prompt is the next :29
-    or :59.
-  - Prompts come only inside work hours (`workHours`, extended to 24:00 on an evening day,
-    as for planning). A mark outside work hours is skipped.
+  - Turning it on creates the file if it's missing (below). It asks only about half hours that
+    end after you turned it on. The first prompt is the next :29 or :59.
+  - Prompts come only inside work hours (`workHours`). Planning's evening extension doesn't
+    apply: it would ask until midnight every day.
 
   **When it asks.**
   - At :29 and :59 local time. Each prompt covers the half hour that's ending: 09:00–09:30 at
@@ -1434,10 +1435,10 @@ items are step 7's open work.
   - It doesn't take focus (`ShowActivated=False`), so typing elsewhere isn't hijacked. Click
     into it to answer.
   - Heading: "What did you work on, 09:30–10:00?" Text box, suggestion buttons, then
-    **Log** (Enter), **Skip** (logs nothing) and **Later** (asks again in 10 minutes).
+    **Log** (Enter), **Skip** (logs nothing) and **Later** (Esc: asks again in 10 minutes).
+    Closing the window counts as Later. An empty line is skipped when you Log.
   - Several slots: one line each, the slot's own suggestion filled in. **Same for all** copies
     the first line down.
-  - A case number in the text is a link, as in the detail pane.
 
   **The spreadsheet.** `work-report.xlsx` in the `efficiency` folder, next to the actions
   workbook. A table named `Reports`, one row per slot:
@@ -1454,8 +1455,10 @@ items are step 7's open work.
   | Source | Typed, Suggested, or Meeting (auto) |
   | Logged UTC | when the row was written |
 
-  - Created on first use from a template in the repo, as the actions workbook is. Rows are added
-    with the table's `rows/add`, sessionless.
+  - Created on first use, as the actions workbook is: a blank workbook, the header row, and a
+    table named `Reports`. The first 4,000 rows (about a year) are formatted as text, Minutes as
+    a number, so Excel doesn't turn dates and times into numbers. Rows are added with the
+    table's `rows/add`, sessionless.
   - **Scope:** `Files.ReadWrite`, already granted. The same folder as the actions workbook. No
     new permission.
   - **If the write fails** (offline, file open and locked): the row waits in rNotice's
@@ -1473,7 +1476,7 @@ items are step 7's open work.
   - *An auto-logged meeting slot.* Proposed: log it as "Attended: <meeting>" with no pop-up.
     The other choice is to log nothing for it.
   - *Weekends and days off.* Proposed: follow `workHours` (Mon–Fri). An Outlook all-day
-    "Out of office" event means no prompts that day.
+    "Out of office" event means no prompts that day. **Built as proposed.**
   - *Unanswered slots from an earlier day.* Proposed: dropped at midnight, not carried over.
   - *Case time in Salesforce.* Not in scope. The Case column makes it easy to add later.
 

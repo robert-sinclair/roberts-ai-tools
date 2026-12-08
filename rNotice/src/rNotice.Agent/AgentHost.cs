@@ -137,6 +137,7 @@ internal sealed partial class AgentHost(Application app) : IDisposable
         _routineClient = new RoutineClient(new HttpClient { Timeout = TimeSpan.FromSeconds(30) });
         _results = new ResultsFolderClient(_graph, _settings.WorkbookFolder);
         _workbook = new WorkbookClient(_graph, _settings.WorkbookFolder, _settings.WorkbookFile);
+        _report = new ReportWorkbookClient(_graph, _settings.WorkbookFolder, _settings.WorkReportFile);
         _store = new ItemStore(Paths.Database, new DpapiFieldProtector());
         _scheduler = new Scheduler(_settings.ToSchedulerOptions());
 
@@ -182,6 +183,7 @@ internal sealed partial class AgentHost(Application app) : IDisposable
 
         TickJira(now);
         RunScheduler(now);
+        TickWorkReport(now);
     }
 
     /// <summary>
@@ -1290,6 +1292,7 @@ internal sealed partial class AgentHost(Application app) : IDisposable
             !_settings.PresenceEnabled ? "off (presenceEnabled)" : underWay ? "once a minute while a meeting is under way" : "idle: no meeting under way",
             false));
         timers.Add(new DevTimer("Alerts", When(_lastTickUtc) is { } t ? t + TickInterval : null, false, "scheduler, every 5 s", false));
+        timers.Add(ReportDevTimer(DateTimeOffset.UtcNow));
         timers.Add(new DevTimer("Cleanup", When(_nextPurge), false, $"closed items older than {_settings.RetentionDays} days", false));
         return timers;
     }

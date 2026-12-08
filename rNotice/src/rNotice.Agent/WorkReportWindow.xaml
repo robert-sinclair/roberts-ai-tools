@@ -1,0 +1,29 @@
+<Window x:Class="rNotice.Agent.WorkReportWindow" x:ClassModifier="internal"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="rNotice work report" Width="460" SizeToContent="Height"
+        WindowStyle="ToolWindow" ResizeMode="NoResize" Topmost="True" ShowInTaskbar="False" ShowActivated="False"
+        FontFamily="Segoe UI" FontSize="13"
+        Background="{DynamicResource {x:Static SystemColors.WindowBrushKey}}">
+
+    <!-- P2.7: a question, not an alarm. Small, bottom right, no dim, and it doesn't take focus:
+         click into it to answer. -->
+    <DockPanel Margin="14,10,14,12">
+        <TextBlock x:Name="Heading" DockPanel.Dock="Top" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" />
+
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,10,0,0" LastChildFill="False">
+            <Button x:Name="LogButton" DockPanel.Dock="Right" Content="_Log" Padding="16,3" Margin="6,0,0,0" IsDefault="True"
+                    FontWeight="SemiBold" Click="OnLog" ToolTip="Adds each line to work-report.xlsx (Enter). An empty line is skipped." />
+            <Button DockPanel.Dock="Right" Content="_Skip" Padding="12,3" Margin="6,0,0,0" Click="OnSkip"
+                    ToolTip="Logs nothing for these half hours, and doesn't ask about them again" />
+            <Button DockPanel.Dock="Right" Content="L_ater" Padding="12,3" Margin="6,0,0,0" IsCancel="True" Click="OnLater"
+                    ToolTip="Asks again in 10 minutes (Esc)" />
+            <Button x:Name="SameButton" DockPanel.Dock="Left" Content="Same for _all" Padding="10,3" Click="OnSameForAll"
+                    ToolTip="Copies the first line to every half hour" />
+        </DockPanel>
+
+        <ScrollViewer x:Name="Scroll" VerticalScrollBarVisibility="Auto" MaxHeight="480">
+            <StackPanel x:Name="Lines" />
+        </ScrollViewer>
+    </DockPanel>
+</Window>

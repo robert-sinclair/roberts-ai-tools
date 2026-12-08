@@ -24,6 +24,14 @@ public sealed record AgentSettings
     public string WorkbookFile { get; init; } = "rNotice.xlsx";
 
     /// <summary>
+    /// The work report (P2.7): at :29 and :59 in work hours, ask what you worked on and add it
+    /// to <see cref="WorkReportFile"/> in the workbook folder. Off by default; tray → Work report
+    /// every 30 min switches it.
+    /// </summary>
+    public bool WorkReportEnabled { get; init; }
+    public string WorkReportFile { get; init; } = "work-report.xlsx";
+
+    /// <summary>
     /// How often both sources are checked. One interval for both, so "next refresh" means one
     /// thing. Floor of 30 seconds — never tighten polling without measuring (SPEC.md, <i>Polling</i>).
     /// Replaces calendarPollSeconds and workbookPollSeconds; old keys in the file are ignored.
