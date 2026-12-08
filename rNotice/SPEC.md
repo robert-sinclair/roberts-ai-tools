@@ -1378,6 +1378,105 @@ items are step 7's open work.
   - *Windows notifications that aren't about an item* ("Moved back to Intake", "Workbook
     created", errors). Proposed: keep them. They're status, not prompts.
 
+- **P2.7 Work report every half hour.** *Asked by Robert, 2026-12-08. Spec only, not built.*
+  Every 30 minutes rNotice asks what you worked on, and keeps the answers in a spreadsheet.
+
+  **Requirements (Robert's words):**
+  1. At :29 and :59, prompt for what you've been working on, in the past tense.
+  2. If a booked event is taking place, suggest it as the work.
+  3. In a meeting at the :29 mark: if you're present in it, no pop-up. If you're not, prompt.
+  4. Store the answers in OneDrive `Documents/efficiency/work-report.xlsx`.
+  5. Off by default. A tray menu option turns it on and off.
+
+  **On and off.**
+  - Tray menu: **Work report every 30 min**, with a check mark when on. Setting
+    `workReport.enabled`, default false.
+  - It goes in the tray menu, not the Dev view, because Robert asked for it there.
+  - Turning it on creates the file if it's missing (below). The first prompt is the next :29
+    or :59.
+  - Prompts come only inside work hours (`workHours`, extended to 24:00 on an evening day,
+    as for planning). A mark outside work hours is skipped.
+
+  **When it asks.**
+  - At :29 and :59 local time. Each prompt covers the half hour that's ending: 09:00–09:30 at
+    09:29, 09:30–10:00 at 09:59.
+  - A missed mark (PC asleep or locked, rNotice not running) isn't lost. When you're back, one
+    prompt covers every unanswered slot from today, a line per slot.
+  - If a prompt is still open when the next mark comes, the open one gains the new slot. There
+    is never more than one work-report window.
+
+  **What it suggests.** In this order, for the slot:
+  1. A meeting that took up the slot: "Attended: Weekly sync".
+  2. An rNotice task planned in the slot: "Worked on: Case 00038038 - Login fails".
+  3. The task marked Working on it: "Worked on: …".
+  4. Nothing: an empty line.
+  - The first suggestion fills the text box; the others are buttons under it. You can type over
+    any of them.
+  - A slot with two events (a 15-minute meeting, then a task) suggests both, on one line:
+    "Attended: Standup; worked on: Case 00038038".
+
+  **In a meeting.**
+  - At :29, if a meeting with others has been running since before the slot started and Teams
+    shows you in the call, there's no pop-up. The slot is logged as "Attended: <meeting>" with
+    source *Meeting (auto)*.
+  - If Teams doesn't show you in the call, the prompt comes as usual, with the meeting
+    suggested.
+  - At :59 the same check applies to the meeting covering 30–59. So an hour-long meeting
+    you're in from 00 to 59 never pops up, and logs two slots.
+  - "In the call" uses the presence read rNotice already does once a minute while a meeting is
+    in progress (step 11). No new presence read. **This stays inside what was promised to IT:**
+    own presence, the `activity` field, read only during a meeting. The raw presence isn't
+    stored; the spreadsheet records only that the slot was logged automatically.
+
+  **The prompt window.**
+  - A small window at the bottom right of the monitor with the mouse. No dim and no takeover:
+    it's a question, not an alarm.
+  - It doesn't take focus (`ShowActivated=False`), so typing elsewhere isn't hijacked. Click
+    into it to answer.
+  - Heading: "What did you work on, 09:30–10:00?" Text box, suggestion buttons, then
+    **Log** (Enter), **Skip** (logs nothing) and **Later** (asks again in 10 minutes).
+  - Several slots: one line each, the slot's own suggestion filled in. **Same for all** copies
+    the first line down.
+  - A case number in the text is a link, as in the detail pane.
+
+  **The spreadsheet.** `work-report.xlsx` in the `efficiency` folder, next to the actions
+  workbook. A table named `Reports`, one row per slot:
+
+  | Column | Example |
+  |---|---|
+  | Date | 2026-12-08 |
+  | From | 09:30 (local) |
+  | To | 10:00 (local) |
+  | From UTC | 2026-12-08T16:30Z |
+  | Minutes | 30 |
+  | Work | Attended: Weekly sync |
+  | Case | 00038038, when the text names one |
+  | Source | Typed, Suggested, or Meeting (auto) |
+  | Logged UTC | when the row was written |
+
+  - Created on first use from a template in the repo, as the actions workbook is. Rows are added
+    with the table's `rows/add`, sessionless.
+  - **Scope:** `Files.ReadWrite`, already granted. The same folder as the actions workbook. No
+    new permission.
+  - **If the write fails** (offline, file open and locked): the row waits in rNotice's
+    encrypted store and is retried at the next poll. It leaves the store once written. The Dev
+    view shows how many are waiting.
+  - The file is yours. rNotice only adds rows. It never edits or deletes them.
+
+  **What this changes against what was promised.**
+  - Graph scopes: none new.
+  - Presence: no change. The existing in-meeting read is used as it is.
+  - New storage: what you type, in your own OneDrive. Rows waiting to be written are kept
+    locally, encrypted, until they're written.
+
+  **Open questions, with a proposed answer:**
+  - *An auto-logged meeting slot.* Proposed: log it as "Attended: <meeting>" with no pop-up.
+    The other choice is to log nothing for it.
+  - *Weekends and days off.* Proposed: follow `workHours` (Mon–Fri). An Outlook all-day
+    "Out of office" event means no prompts that day.
+  - *Unanswered slots from an earlier day.* Proposed: dropped at midnight, not carried over.
+  - *Case time in Salesforce.* Not in scope. The Case column makes it easy to add later.
+
 **Working on it (0.9.4, 2026-10-27).** A task can be marked in progress. Decided with Robert: the
 plan stays where it is; alerts stop until a check-in when the planned block ends (or after
 `planMinutes`); the check-in is an ordinary alert offering Done, Still working (+15/30/60 min) or
