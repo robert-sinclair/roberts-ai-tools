@@ -138,6 +138,31 @@ internal sealed partial class AgentHost
         return WorkReport.Suggestions(slot, _meetingEvents, worked.Concat(planned), working, now);
     }
 
+    /// <summary>
+    /// Dev view → Test work report: the question for the half hour now is in, at once, whether
+    /// the report is on or not and whatever the time. Its rows are real (they go to the
+    /// spreadsheet, Source "Test"), but the half hour isn't marked answered, so the real
+    /// question at :29 or :59 still comes. Later and closing just close it.
+    /// </summary>
+    public void TestWorkReport()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var slot = WorkReport.CurrentSlot(now, _settings.ToWorkHours().Zone);
+        Log.Info($"Work report: test question for {Slot(slot)}");
+        new WorkReportWindow(this, test: true).Ask([(slot, Suggest(slot, now))]);
+    }
+
+    /// <summary>A test window's Log: rows written as Source "Test"; nothing marked answered.</summary>
+    public void LogTestReport(IReadOnlyList<(ReportSlot Slot, string Work)> lines)
+    {
+        var now = DateTimeOffset.UtcNow;
+        var pending = WorkReport.ParsePending(_store.GetState(ReportPendingKey));
+        pending.AddRange(lines.Where(l => !string.IsNullOrWhiteSpace(l.Work))
+            .Select(l => new ReportRow(l.Slot.StartUtc, l.Slot.EndUtc, l.Work.Trim(), WorkReport.Test, now)));
+        _store.SetState(ReportPendingKey, WorkReport.SavePending(pending));
+        _nextReportFlush = now;
+    }
+
     /// <summary>From the window: these slots, with what you wrote. An empty line is skipped.</summary>
     public void LogReport(IReadOnlyList<(ReportSlot Slot, string Work, string Source)> lines)
     {

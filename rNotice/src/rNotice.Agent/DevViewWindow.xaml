@@ -10,6 +10,12 @@
             <TextBlock Opacity="0.7" TextWrapping="Wrap" Margin="0,0,0,12"
                        Text="New things live here until they have a proper place. Updates every second." />
 
+            <!-- Work report (P2.7) -->
+            <TextBlock Text="Work report" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,6" />
+            <Button Content="Test work report" HorizontalAlignment="Left" Padding="12,3" Click="OnTestWorkReport" />
+            <TextBlock Opacity="0.6" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,16"
+                       Text="Asks about the half hour you're in now, at once, even with the work report off. Log writes a real row to work-report.xlsx, with Source Test. The real question at :29 or :59 still comes." />
+
             <!-- Ticket queue -->
             <TextBlock Text="Ticket queue" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,6" />
             <CheckBox x:Name="ClearCompletedNow" Content="Clear complete tickets immediately"

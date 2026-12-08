@@ -58,6 +58,16 @@ public static class WorkReport
         return slots;
     }
 
+    /// <summary>The half hour now is in, local :00 or :30 to the next, whatever the work hours.</summary>
+    public static ReportSlot CurrentSlot(DateTimeOffset nowUtc, TimeZoneInfo zone)
+    {
+        var local = TimeZoneInfo.ConvertTime(nowUtc, zone).DateTime;
+        var start = local.Date.AddHours(local.Hour).AddMinutes(local.Minute < 30 ? 0 : 30);
+        return new ReportSlot(Utc(start, zone), Utc(start + SlotLength, zone));
+    }
+
+    public const string Test = "Test";
+
     /// <summary>An all-day Out of office event covers the moment: a day off, so nothing is asked.</summary>
     public static bool IsDayOff(DateTimeOffset nowUtc, IEnumerable<CalendarEvent> events) =>
         events.Any(e => e.IsAllDay && !e.IsCancelled && e.ShowAs == ShowAs.Oof && e.StartUtc <= nowUtc && nowUtc < e.EndUtc);

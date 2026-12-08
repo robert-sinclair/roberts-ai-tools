@@ -18,15 +18,20 @@ internal sealed partial class WorkReportWindow : Window
 
     private readonly AgentHost _host;
     private readonly List<Line> _lines = [];
+    private readonly bool _test;
     private bool _answered;
 
-    public WorkReportWindow(AgentHost host)
+    /// <param name="test">From the Dev view: rows are marked Test, nothing is marked answered,
+    /// and closing it doesn't hold off the real question.</param>
+    public WorkReportWindow(AgentHost host, bool test = false)
     {
         _host = host;
+        _test = test;
         InitializeComponent();
+        if (test) Title = "rNotice work report (test)";
         SourceInitialized += (_, _) => NativeMethods.ExcludeFromCapture(new WindowInteropHelper(this).Handle);
         SizeChanged += (_, _) => PlaceBottomRight();
-        Closing += (_, _) => { if (!_answered) _host.ReportLaterPressed(); };
+        Closing += (_, _) => { if (!_answered && !_test) _host.ReportLaterPressed(); };
     }
 
     /// <summary>Shows these half hours, keeping what's already typed for any still listed.</summary>
@@ -86,6 +91,13 @@ internal sealed partial class WorkReportWindow : Window
 
     private void OnLog(object sender, RoutedEventArgs e)
     {
+        if (_test)
+        {
+            _host.LogTestReport(_lines.Select(l => (l.Slot, l.Box.Text)).ToList());
+            Log.Info("Work report: test row logged");
+            Finish();
+            return;
+        }
         _host.LogReport(_lines.Select(l => (l.Slot, l.Box.Text,
             l.Suggestions.Contains(l.Box.Text.Trim()) ? WorkReport.Suggested : WorkReport.Typed)).ToList());
         Log.Info($"Work report: logged {string.Join(", ", _lines.Where(l => l.Box.Text.Trim().Length > 0).Select(l => _host.Slot(l.Slot)))}");
@@ -94,6 +106,7 @@ internal sealed partial class WorkReportWindow : Window
 
     private void OnSkip(object sender, RoutedEventArgs e)
     {
+        if (_test) { Finish(); return; }
         _host.LogReport(_lines.Select(l => (l.Slot, "", WorkReport.Typed)).ToList());
         Log.Info($"Work report: skipped {string.Join(", ", _lines.Select(l => _host.Slot(l.Slot)))}");
         Finish();

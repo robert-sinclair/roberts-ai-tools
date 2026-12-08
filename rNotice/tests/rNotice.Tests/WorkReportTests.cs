@@ -46,6 +46,14 @@ public class WorkReportTests
     }
 
     [Fact]
+    public void The_current_slot_is_the_half_hour_now_is_in()
+    {
+        Assert.Equal(Slot(9, 30), WorkReport.CurrentSlot(T(9, 47), Cst));
+        Assert.Equal(Slot(9, 0), WorkReport.CurrentSlot(T(9, 0), Cst));
+        Assert.Equal(Slot(19, 30), WorkReport.CurrentSlot(T(19, 59, 59), Cst));   // outside work hours too
+    }
+
+    [Fact]
     public void An_all_day_out_of_office_is_a_day_off()
     {
         var oof = new CalendarEvent("oof", "Vacation", T(0), T(0, day: 9), true, false, ShowAs.Oof, []);

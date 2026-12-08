@@ -1452,7 +1452,7 @@ items are step 7's open work.
   | Minutes | 30 |
   | Work | Attended: Weekly sync |
   | Case | 00038038, when the text names one |
-  | Source | Typed, Suggested, or Meeting (auto) |
+  | Source | Typed, Suggested, Meeting (auto), or Test |
   | Logged UTC | when the row was written |
 
   - Created on first use, as the actions workbook is: a blank workbook, the header row, and a
@@ -1465,6 +1465,11 @@ items are step 7's open work.
     encrypted store and is retried at the next poll. It leaves the store once written. The Dev
     view shows how many are waiting.
   - The file is yours. rNotice only adds rows. It never edits or deletes them.
+
+  **Testing it (0.15.1).** Dev view → **Test work report** asks about the half hour you're in
+  now, at once, even with the report off. **Log** writes a real row with Source *Test*. The half
+  hour isn't marked answered, so the real question at :29 or :59 still comes. Skip, Later and
+  closing just close it.
 
   **What this changes against what was promised.**
   - Graph scopes: none new.

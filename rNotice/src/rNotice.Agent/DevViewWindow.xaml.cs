@@ -195,6 +195,8 @@ public partial class DevViewWindow : Window
 
     private void OnRefreshNow(object sender, RoutedEventArgs e) => _host.RefreshNow();
 
+    private void OnTestWorkReport(object sender, RoutedEventArgs e) => _host.TestWorkReport();
+
     private async void OnCheckPresence(object sender, RoutedEventArgs e)
     {
         CheckButton.IsEnabled = false;
