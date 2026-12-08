@@ -208,6 +208,9 @@ Access, device compliance and Windows Hello rather than sidestepping them.
 
 ## Install
 
+**Quickest way:** follow [QUICKSTART.md](QUICKSTART.md). `quickstart.ps1` checks the PC first, then
+you run the install command below.
+
 Installs **for all users**, into `%ProgramFiles%\rNotice`. From an **elevated** PowerShell prompt:
 
 ```powershell
