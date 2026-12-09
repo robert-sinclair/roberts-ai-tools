@@ -85,7 +85,7 @@ public static class Routine
     /// <summary>Messages sent per request, newest kept.</summary>
     public const int MaxMessages = 20;
 
-    /// <summary>Characters per message, as IT was told (IT-REQUEST-ANTHROPIC-API.md).</summary>
+    /// <summary>Characters per message, as IT was told (requests/IT-REQUEST-ANTHROPIC-API.md).</summary>
     public const int MaxMessageChars = 2000;
 
     /// <summary>How far back a request's messages reach.</summary>

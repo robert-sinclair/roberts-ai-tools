@@ -4,7 +4,7 @@ namespace rNotice.Probe;
 /// Everything environment-specific, in one place.
 ///
 /// The client ID is not a secret. A public client registration has no secret and no
-/// certificate, and the client ID ships inside the binary by design — see IT-REQUEST.md.
+/// certificate, and the client ID ships inside the binary by design — see requests/IT-REQUEST.md.
 /// Each value can still be overridden by an environment variable so this runs against a
 /// different tenant or registration without a rebuild.
 /// </summary>

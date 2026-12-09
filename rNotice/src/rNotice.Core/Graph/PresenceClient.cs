@@ -6,7 +6,7 @@ namespace rNotice.Core.Graph;
 /// Your own Teams presence, <c>GET /me/presence</c> with <c>Presence.Read</c>
 /// (<see href="https://learn.microsoft.com/en-us/graph/api/presence-get">get presence</see>).
 /// Only <c>activity</c> is read; nothing else in the response is kept or passed on, as promised
-/// to IT in IT-REQUEST-PRESENCE.md.
+/// to IT in requests/IT-REQUEST-PRESENCE.md.
 /// </summary>
 public sealed class PresenceClient(GraphClient graph)
 {

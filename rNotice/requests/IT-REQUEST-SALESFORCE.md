@@ -1,7 +1,7 @@
 # Draft email to the Salesforce admin (and IT): an OAuth app for rNotice
 
 Send to whoever administers Bravura's Salesforce org, with IT copied, since it's a new connection
-from rNotice. Design: [SALESFORCE.md](SALESFORCE.md).
+from rNotice. Design: [SALESFORCE.md](../SALESFORCE.md).
 
 ---
 

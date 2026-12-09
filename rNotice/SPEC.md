@@ -108,7 +108,7 @@ What follows from that:
   rNotice** (`JoinedUtc`) and shows a started meeting as *in progress* until then. Join no
   longer marks a meeting Done — a Done meeting that was then moved never alerted at its new
   time — and a Done meeting whose start changes goes back to Planned.
-  **`Presence.Read` requested from IT on 2026-10-23** (`IT-REQUEST-PRESENCE.md`) and **granted:
+  **`Presence.Read` requested from IT on 2026-10-23** (`requests/IT-REQUEST-PRESENCE.md`) and **granted:
   confirmed live on 2026-10-26** — a silent token carried it and `GET /me/presence` returned 200.
   Building on it is build step 11.
 - **No "rebook" action, by decision (2026-10-22).** Moving a meeting happens in Outlook, and
@@ -466,7 +466,7 @@ So: items no rule classified go to Claude, in batches, on a timer.
 
 - **Input is the first 2000 characters.** Subject or chat name, sender, and the first 2000
   characters of the message: what's stored, and what IT was told on 2026-10-29
-  (`IT-REQUEST-ANTHROPIC-API.md`). Nothing more of the message is sent.
+  (`requests/IT-REQUEST-ANTHROPIC-API.md`). Nothing more of the message is sent.
 - **Output is structured** — `output_config.format` with a schema of `{priority, interrupt,
   reason}`, so there's no response parsing to get wrong.
 - **Cached by source id.** An item is classified once. Re-polling never re-asks.
@@ -1257,7 +1257,7 @@ one means a poller and a mapping, nothing structural.
    a labelled sample shows `low` missing things). **Phase 1 classifies Teams messages only**; mail
    stays rules-only until phase 1 has run on real traffic. API calls bill to the Anthropic Console
    org that owns the key, separately from Claude.ai / Claude Code plan usage.
-   **API key requested from IT 2026-10-29** (`IT-REQUEST-ANTHROPIC-API.md`, the text as sent).
+   **API key requested from IT 2026-10-29** (`requests/IT-REQUEST-ANTHROPIC-API.md`, the text as sent).
    Its promises are the build spec for this step: first 2000 characters per message, Teams only
    in phase 1, structured output and no tools, `claude-opus-5-5` at `low`, suggested $20/month
    limit, key in DPAPI, every call logged with item ID and byte count and never the text, rules
@@ -1308,7 +1308,7 @@ one means a poller and a mapping, nothing structural.
 14. **Salesforce: create a case from a planned item, and a Salesforce tab.** *Design, added
     2026-11-19 by Robert.* A direct API connection (OAuth with PKCE, your own sign-in), chosen
     over a routine. Waiting on a Salesforce admin to register the app
-    (`IT-REQUEST-SALESFORCE.md`). Design and open questions: `SALESFORCE.md`. The tab offers
+    (`requests/IT-REQUEST-SALESFORCE.md`). Design and open questions: `SALESFORCE.md`. The tab offers
     views (Triage, By account, Mine) and any of your Salesforce Case list views.
 
 ### Phase 2
@@ -1325,7 +1325,7 @@ items are step 7's open work.
   has run on real traffic.
 - **P2.4 API key case to IT.** *From step 7, shelved 2026-10-30.* IT declined the key. Reopen it
   with real routine timings (about a minute per classification so far). The promises in
-  `IT-REQUEST-ANTHROPIC-API.md` stay the build spec if it's granted.
+  `requests/IT-REQUEST-ANTHROPIC-API.md` stay the build spec if it's granted.
 - **P2.5 Workbook promotion.** *From step 8, open question 6.* Write a mail or Teams task as a new
   row in the OneDrive workbook, by hand only. The one place rNotice would create a row. Decide
   first whether the workbook should stay yours alone.
@@ -1660,7 +1660,7 @@ Asked by Robert: mail showed only 255 characters (Graph's `bodyPreview`), where 
 - **Shown, not stored.** The text is kept in memory for the last 30 messages selected, so going
   back and forth doesn't read them again. It's never written to the store, logged, or sent
   anywhere. The store still keeps only the 255-character preview, so "rNotice never stores a full
-  body" (IT-REQUEST.md) still holds. Robert chose this over storing 10,200 characters per message.
+  body" (requests/IT-REQUEST.md) still holds. Robert chose this over storing 10,200 characters per message.
 - If the read fails (offline, or the message was moved or deleted), the pane keeps the preview
   and says why. Selecting the item again tries again.
 - The classifier is unchanged: it still sends at most 2000 characters.

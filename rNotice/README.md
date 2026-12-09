@@ -308,12 +308,12 @@ uninstall would be the wrong default.
 
 **"Not consented. An administrator has not granted this permission."**
 That permission was not approved. Expected for some rows. Send the probe output to IT; the
-staged request is in [`IT-CONFIGURATION.md`](IT-CONFIGURATION.md).
+staged request is in [`requests/IT-CONFIGURATION.md`](requests/IT-CONFIGURATION.md).
 
 **"Redirect URI mismatch."**
 The registration is missing `ms-appx-web://Microsoft.AAD.BrokerPlugin/<client-id>`, or it has a
 typo. Redirect URIs are matched by exact string comparison, so a single changed character breaks
-it. See step 3 of [`IT-CONFIGURATION.md`](IT-CONFIGURATION.md).
+it. See step 3 of [`requests/IT-CONFIGURATION.md`](requests/IT-CONFIGURATION.md).
 
 **"Sign-in blocked: your account is not assigned to this application."**
 The app has *Assignment required* on and you are not in its Users and groups list. Deliberate —

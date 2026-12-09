@@ -24,7 +24,7 @@ internal sealed class AgentAuth
         "https://graph.microsoft.com/Mail.Read",
         // Read-only: there is no ChatMessage.Send, so the app cannot post in Teams.
         "https://graph.microsoft.com/Chat.Read",
-        // Your own presence only (not Presence.Read.All), read during meetings — see IT-REQUEST-PRESENCE.md.
+        // Your own presence only (not Presence.Read.All), read during meetings — see requests/IT-REQUEST-PRESENCE.md.
         "https://graph.microsoft.com/Presence.Read"
     ];
 
