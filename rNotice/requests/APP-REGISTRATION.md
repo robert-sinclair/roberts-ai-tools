@@ -13,7 +13,7 @@ permissions without an administrator, and what to do when you can't.
 > enforced in the directory authorization policy (`AllowedToCreateApps = false`), so
 > `az ad app create` and `New-MgApplication` fail identically. Don't spend time on them.
 >
-> **Go to `requests/IT-REQUEST.md`.** The rest of this document is kept for the record, and for the
+> **Go to `IT-REQUEST.md`.** The rest of this document is kept for the record, and for the
 > consent test in step 4 — which becomes useful again once the registration exists.
 
 Originally written as a self-serve attempt before escalating. Worst case you learn exactly which
@@ -53,7 +53,7 @@ as *low impact*, and `Mail.Read` is very unlikely to be in that set.
 overview page; you need both.
 
 > If **New registration** is greyed out or errors, the tenant has `Users can register
-> applications = No`. Stop here — you need IT, and `requests/IT-REQUEST.md` is the ask. Mention that you
+> applications = No`. Stop here — you need IT, and `IT-REQUEST.md` is the ask. Mention that you
 > also need either the registration created for you or the **Application Developer** role.
 
 ## Step 2 — Add redirect URIs
@@ -142,7 +142,7 @@ uses the broker URI.
 
 ## If you're blocked
 
-Send `requests/IT-REQUEST.md`. If you got as far as a consent test, add a line at the top saying which
+Send `IT-REQUEST.md`. If you got as far as a consent test, add a line at the top saying which
 scopes went through and which didn't — it turns an open-ended permissions request into a narrow
 one.
 
@@ -194,6 +194,6 @@ every grant is visible to IT in Enterprise applications.
 
 That said: at a company that sells privileged access management, an app registration that reads
 a mailbox is exactly the kind of thing identity teams want to know exists. If you can
-self-consent, **tell IT you did** rather than leaving them to find it. `requests/IT-REQUEST.md` works
+self-consent, **tell IT you did** rather than leaving them to find it. `IT-REQUEST.md` works
 just as well as a notification as it does as a request, and the conversation goes better when
 you started it.
