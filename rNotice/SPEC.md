@@ -1262,7 +1262,7 @@ one means a poller and a mapping, nothing structural.
    in phase 1, structured output and no tools, `claude-opus-5-5` at `low`, suggested $20/month
    limit, key in DPAPI, every call logged with item ID and byte count and never the text, rules
    alone without a key. Going past any of them means telling IT first.
-   **Built as a routine (0.10.0, 2026-10-30)** after IT declined the key: `ROUTINE-CLASSIFY.md`.
+   **Built as a routine (0.10.0, 2026-10-30)** after IT declined the key: `routines/ROUTINE-CLASSIFY.md`.
    P1 from the routine comes up as an alert window, P2 as a toast.
    **Open work moved to Phase 2 (2026-11-07)**, below: P2.1 to P2.4.
 8. Promotion: calendar, workbook, demote, staggered reminders, drift, free slots.
@@ -1290,7 +1290,7 @@ one means a poller and a mapping, nothing structural.
     Kept to what was promised to IT: your own presence only, the `activity` field only, nothing
     stored, polled only while a meeting is under way.
 12. **Jira ticket intake.** *Added 2026-11-06 by Robert.* **Built 2026-11-09 (0.11.0)** as a
-    Jira tab beside Intake, Done and Create. See `ROUTINE-JIRA.md`. Decided by Robert:
+    Jira tab beside Intake, Done and Create. See `routines/ROUTINE-JIRA.md`. Decided by Robert:
     - **Which tickets:** a JQL filter (`jiraJql`), SAASK not done by default. Any project or
       type works.
     - **How it reads Jira:** through a routine of its own, as the classify routine does:
@@ -1320,7 +1320,7 @@ items are step 7's open work.
   the model judges a Teams reply important, it comes up in the alert window (no dim) instead of
   as a toast. Waits for the model to judge replies.
 - **P2.2 Group chats to the routine.** *From step 7.* The routine classifies one-on-one chats
-  only (`ROUTINE-CLASSIFY.md`). Picked group chats still go by the @mention rule.
+  only (`routines/ROUTINE-CLASSIFY.md`). Picked group chats still go by the @mention rule.
 - **P2.3 Mail classification.** *From step 7.* Mail stays rules-only until Teams classification
   has run on real traffic.
 - **P2.4 API key case to IT.** *From step 7, shelved 2026-10-30.* IT declined the key. Reopen it
@@ -1755,7 +1755,7 @@ chat or email updates, and the routine doesn't replace it. It's also the Outlook
 and an event that already exists is renamed to match. The selection on the dialog's day view
 shows the title as you type. Clearing the box leaves the title as it was.
 
-**Jira tab (0.11.0, 2026-11-09).** Build step 12; `ROUTINE-JIRA.md` has the details. The queue
+**Jira tab (0.11.0, 2026-11-09).** Build step 12; `routines/ROUTINE-JIRA.md` has the details. The queue
 window has a fourth tab, **Jira**. It lists the tickets that match `jiraJql`, grouped by
 priority, then oldest first, with key, summary, owner, status, age, and whether rNotice already
 has an open item for it. A separate routine (*rNotice Jira*) reads Jira with the Atlassian
@@ -1825,7 +1825,7 @@ the organiser can)", since Graph refuses the move.
 because he replied. With the routine set up, your reply in a one-on-one chat sends it to the
 routine instead (note "You replied in Teams"), which closes it only if the reply settled it. The
 prompt gained a section on reading Robert's last message. Without the routine, for backlog, and
-in a chat you said you'd follow up on, a reply still closes it. See `ROUTINE-CLASSIFY.md`.
+in a chat you said you'd follow up on, a reply still closes it. See `routines/ROUTINE-CLASSIFY.md`.
 
 **Case map import (0.10.4, 2026-10-30).** Asked by Robert: fill the case map from Salesforce in
 one go. Dev view → *Case map*: **Copy Salesforce prompt** copies a prompt for a Claude chat with
@@ -1841,7 +1841,7 @@ a case not referenced for six months drops off. Open items about a known case ar
 the map after each poll, including a meeting titled only "00038033". A number not in the map is
 sent to the routine as a `caseLookup` request (up to 20 numbers, one at a time); its result file
 fills the map and links the items. Not found: asked again after a day. Details:
-`ROUTINE-CLASSIFY.md`, *Case lookups*.
+`routines/ROUTINE-CLASSIFY.md`, *Case lookups*.
 
 **Classify routine (0.10.0, 2026-10-30).** Step 7 runs as a Claude Code routine, not through an
 API key: IT declined the key, and the case for it is shelved while the routine runs for a few
@@ -1851,7 +1851,7 @@ has been quiet for a minute, under a new request ID (a GUID). The routine writes
 100, a title, summary and description, and the case's Lightning link when a case number is
 mentioned. rNotice applies it and deletes the file. Under 60 is only a suggestion; N0 at 95 or
 more closes the item. Your own "I'll follow up" skips the routine and makes the chat P1. Full
-design, prompt and the differences from the draft: `ROUTINE-CLASSIFY.md`.
+design, prompt and the differences from the draft: `routines/ROUTINE-CLASSIFY.md`.
 
 **The meeting alert's options (0.9.14, 2026-10-30).** Asked by Robert: Join, Open in Outlook,
 Mark done and Snooze weren't enough. The row is now **Join**, **Working on it**, **Open in

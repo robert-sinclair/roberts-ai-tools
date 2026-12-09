@@ -409,7 +409,7 @@ internal sealed partial class AgentHost(Application app) : IDisposable
         return $"{watched.Count} chats watched, {open} in Intake";
     }
 
-    // ── Classify routine (ROUTINE-CLASSIFY.md) ─────────────────────────────────────────────
+    // ── Classify routine (routines/ROUTINE-CLASSIFY.md) ─────────────────────────────────────────────
 
     private const string RoutineUrlKey = "routine.fireUrl";
     private const string RoutineTokenKey = "routine.token";

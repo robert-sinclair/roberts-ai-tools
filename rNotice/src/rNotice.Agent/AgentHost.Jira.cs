@@ -10,7 +10,7 @@ namespace rNotice.Agent;
 /// <list type="bullet">
 /// <item>directly (0.13.0): your email and a Jira API token, set in Dev view. One read-only
 /// search call. Used whenever a token is set.</item>
-/// <item>the Jira routine (ROUTINE-JIRA.md): rNotice → routine → OneDrive → rNotice. A routine of
+/// <item>the Jira routine (routines/ROUTINE-JIRA.md): rNotice → routine → OneDrive → rNotice. A routine of
 /// its own, so the routine that reads Teams chats never has the Atlassian connector.</item>
 /// </list>
 /// Either way rNotice asks only when you open the tab on a stale list, or press Refresh: no

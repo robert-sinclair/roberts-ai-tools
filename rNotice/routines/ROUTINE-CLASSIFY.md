@@ -2,7 +2,7 @@
 
 **Status: built in 0.10.0 (2026-10-30), to run for a few weeks before deciding on the API.**
 IT declined the Anthropic API key (2026-10-30) and asked Robert to make the case that one is
-needed. That case is shelved (`requests/IT-CASE-API-KEY.md`) while the routine runs. Robert's answers to
+needed. That case is shelved (`../requests/IT-CASE-API-KEY.md`) while the routine runs. Robert's answers to
 the open questions are under *Decisions*, and where the build differs from this draft is under
 *As built*.
 
@@ -303,4 +303,4 @@ link to the case should still get one.
 4. **Chats:** one-on-one only. Group chats come later.
 5. **"I'll follow up" phrases:** the five listed are right.
 6. **IT:** declined the key, and asked Robert to show that an API key is needed and gives a
-   benefit. See `requests/IT-CASE-API-KEY.md`.
+   benefit. See `../requests/IT-CASE-API-KEY.md`.

@@ -24,7 +24,7 @@ public sealed record JiraSnapshot(DateTimeOffset FetchedUtc, string Jql, IReadOn
 public sealed record JiraGroup(string Priority, IReadOnlyList<JiraTicket> Tickets);
 
 /// <summary>
-/// The pure half of the Jira tab (build step 12, ROUTINE-JIRA.md). The tickets come straight from
+/// The pure half of the Jira tab (build step 12, routines/ROUTINE-JIRA.md). The tickets come straight from
 /// Jira with your API token (<see cref="JiraClient"/>, 0.13.0), or, without one, from the Jira
 /// routine: rNotice fires it with a JQL filter, the routine reads Jira with its Atlassian
 /// connector and writes <c>&lt;requestId&gt;.json</c> to OneDrive, and rNotice reads that.

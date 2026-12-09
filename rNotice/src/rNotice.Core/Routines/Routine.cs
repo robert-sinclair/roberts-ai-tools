@@ -5,7 +5,7 @@ using rNotice.Core.Rules;
 
 namespace rNotice.Core.Routines;
 
-/// <summary>Where a Teams chat's item is with the classify routine (ROUTINE-CLASSIFY.md).</summary>
+/// <summary>Where a Teams chat's item is with the classify routine (routines/ROUTINE-CLASSIFY.md).</summary>
 public enum RoutineStatus
 {
     /// <summary>New messages; sent once the chat has been quiet for a minute.</summary>
@@ -72,7 +72,7 @@ public sealed record CaseLookupResult(Guid RequestId, IReadOnlyList<(string Case
 
 /// <summary>
 /// The pure half of the classify routine: what to send, when, and what a result does to an
-/// item. The calls themselves are in the agent. See ROUTINE-CLASSIFY.md.
+/// item. The calls themselves are in the agent. See routines/ROUTINE-CLASSIFY.md.
 /// </summary>
 public static class Routine
 {
@@ -279,7 +279,7 @@ public static class Routine
         item.Routine is { Status: RoutineStatus.Sent, SentUtc: { } sent } && nowUtc - sent > Timeout;
 
     /// <summary>
-    /// Applies a result (ROUTINE-CLASSIFY.md, "What rNotice does with a result"):
+    /// Applies a result (routines/ROUTINE-CLASSIFY.md, "What rNotice does with a result"):
     /// <list type="bullet">
     /// <item>Title (unless you edited it), description, case link and confidence always.</item>
     /// <item>Under 60: the priority is only a suggestion; the item keeps its classification.</item>
