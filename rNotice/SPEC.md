@@ -1536,6 +1536,15 @@ Nothing is selected while the tab is open, so **P**, **C**, **Del** and the rest
 act on — and the detail pane isn't showing an item you can't see. Typing was already safe: the key
 handler ignores keys raised from an editable text box.
 
+**Old case numbers in the work report; forgotten working sessions (0.15.2, 2026-12-14).** Asked
+by Robert: the work report kept suggesting an old case. It suggested the first task marked Working
+on it, whenever that started, and three sessions had never been stopped (Oct 27, Oct 28, Dec 7).
+- The work report suggests only a task you started **today**, the most recent if there are several.
+- A working session nobody stopped now ends with the work day: when the day ends (16:00), or at
+  midnight for one started after work hours. If **Still working** set a check-in later than
+  that, it waits for that check-in. Its time counts up to its check-in, not to when it's stopped.
+  The task stays where it is. The log says "still running after its work day".
+
 **Open case also starts work and clears the pop-up (0.14.10, 2026-12-07).** Asked by Robert.
 - **Open case 00038038** now opens the case, marks the task Working on it (unless it already is),
   and closes the pop-up and the dim. Anything else the pop-up showed stays in the queue, as

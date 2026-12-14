@@ -134,7 +134,7 @@ internal sealed partial class AgentHost
             .Where(i => i.Source != Source.Calendar && i.PlannedStartUtc is { } s && s < slot.EndUtc &&
                         s.AddMinutes(i.PlannedMinutes ?? _settings.PlanMinutes) > slot.StartUtc)
             .Select(i => (i.Title, i.PlannedStartUtc!.Value, i.PlannedStartUtc!.Value.AddMinutes(i.PlannedMinutes ?? _settings.PlanMinutes)));
-        var working = _store.List(Stage.Intake, Stage.Planned).FirstOrDefault(i => i.IsWorking);
+        var working = WorkReport.WorkingToday(_store.List(Stage.Intake, Stage.Planned), now, _settings.ToWorkHours().Zone);
         return WorkReport.Suggestions(slot, _meetingEvents, worked.Concat(planned), working, now);
     }
 

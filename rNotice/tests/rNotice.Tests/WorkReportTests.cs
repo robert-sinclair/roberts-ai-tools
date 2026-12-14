@@ -99,6 +99,38 @@ public class WorkReportTests
     }
 
     [Fact]
+    public void Only_a_task_started_today_is_suggested_the_latest_first()
+    {
+        var oldCase = Make.Item() with { Title = "Customer replied: Case 00038028", WorkStartedUtc = T(14, 28, day: 7) };
+        var morning = Make.Item() with { Title = "00038817", WorkStartedUtc = T(8, 0) };
+        var later = Make.Item() with { Title = "HE Build", WorkStartedUtc = T(8, 29) };
+
+        Assert.Equal(later, WorkReport.WorkingToday([oldCase, morning, later], T(9, 0), Cst));
+        Assert.Null(WorkReport.WorkingToday([oldCase], T(9, 0), Cst));
+    }
+
+    [Fact]
+    public void A_forgotten_session_stops_with_the_work_day_and_keeps_time_to_its_check_in()
+    {
+        var item = Make.Item() with { WorkStartedUtc = T(14, 28, day: 7), FireAtUtc = T(15, 0, day: 7) };
+        Assert.Null(Scheduler.StaleSessionEnd(item, T(15, 59, day: 7), Hours, 30));       // still the work day
+        Assert.Equal(T(15, 0, day: 7), Scheduler.StaleSessionEnd(item, T(16, 0, day: 7), Hours, 30));
+        Assert.Equal(T(15, 0, day: 7), Scheduler.StaleSessionEnd(item, T(9, 0), Hours, 30));   // a week on
+
+        // Still working past the end of the day: runs to that check-in, then stops there.
+        var late = item with { FireAtUtc = T(16, 50, day: 7) };
+        Assert.Null(Scheduler.StaleSessionEnd(late, T(16, 30, day: 7), Hours, 30));
+        Assert.Equal(T(16, 50, day: 7), Scheduler.StaleSessionEnd(late, T(16, 50, day: 7), Hours, 30));
+
+        // Evening work stops at midnight, not straight away.
+        var evening = Make.Item() with { WorkStartedUtc = T(19, 0, day: 7), FireAtUtc = T(19, 30, day: 7) };
+        Assert.Null(Scheduler.StaleSessionEnd(evening, T(23, 0, day: 7), Hours, 30));
+        Assert.Equal(T(19, 30, day: 7), Scheduler.StaleSessionEnd(evening, T(0, 1), Hours, 30));
+
+        Assert.Null(Scheduler.StaleSessionEnd(Make.Item(), T(9, 0), Hours, 30));           // not working
+    }
+
+    [Fact]
     public void A_meeting_covering_the_slot_is_the_one_you_would_be_in()
     {
         var hour = Meeting("Weekly sync", T(9, 0), 60);

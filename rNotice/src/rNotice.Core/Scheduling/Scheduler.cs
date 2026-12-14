@@ -98,6 +98,31 @@ public sealed class Scheduler(SchedulerOptions options)
     public static Item EndSession(Item item, DateTimeOffset nowUtc) => item.StopWork(nowUtc) with { LastFiredUtc = nowUtc };
 
     /// <summary>
+    /// Where a forgotten working session ends (0.15.2), or null if it's still live. A session
+    /// started before the end of the work day stops once the work day ends; one started later
+    /// (evening work) stops at midnight; either waits for a check-in set later than that. Its
+    /// time counts up to its check-in, not to now, so a
+    /// session left running for weeks doesn't count weeks. Robert, 2026-12-14: sessions from
+    /// Oct 27 and Oct 28 were still running.
+    /// </summary>
+    public static DateTimeOffset? StaleSessionEnd(Item item, DateTimeOffset nowUtc, WorkHours hours, int defaultMinutes)
+    {
+        if (item.WorkStartedUtc is not { } started) return null;
+
+        var startedLocal = TimeZoneInfo.ConvertTime(started, hours.Zone).DateTime;
+        var day = DateOnly.FromDateTime(startedLocal);
+        var dayEnd = day.ToDateTime(hours.End);
+        var stopAt = startedLocal < dayEnd ? dayEnd : day.AddDays(1).ToDateTime(TimeOnly.MinValue);
+        var stopAtUtc = new DateTimeOffset(stopAt, hours.Zone.GetUtcOffset(stopAt)).ToUniversalTime();
+
+        // Still working past the end of the day (a check-in after it) is a choice you made: the
+        // session runs to that check-in, and only stops if it passes unanswered.
+        var end = item.FireAtUtc is { } checkIn && checkIn > started ? checkIn : started.AddMinutes(defaultMinutes);
+        if (end > stopAtUtc) stopAtUtc = end;
+        return nowUtc < stopAtUtc ? null : end;
+    }
+
+    /// <summary>
     /// When an item pops up, or null if it never does: a meeting at its takeover time, a
     /// check-in at its time, a task planned with a time a minute before its start.
     /// </summary>

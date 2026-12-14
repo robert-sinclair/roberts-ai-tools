@@ -117,6 +117,18 @@ public static class WorkReport
     }
 
     /// <summary>
+    /// The task to suggest as "working on now": the one you started most recently, and only if
+    /// you started it today (local). A session left running from an earlier day isn't today's work.
+    /// </summary>
+    public static Item? WorkingToday(IEnumerable<Item> items, DateTimeOffset nowUtc, TimeZoneInfo zone)
+    {
+        var today = TimeZoneInfo.ConvertTime(nowUtc, zone).Date;
+        return items.Where(i => i.WorkStartedUtc is { } s && TimeZoneInfo.ConvertTime(s, zone).Date == today)
+                    .OrderByDescending(i => i.WorkStartedUtc)
+                    .FirstOrDefault();
+    }
+
+    /// <summary>
     /// The text a slot starts with: its top two suggestions, in the order they happened, on one
     /// line. "Attended: Standup; worked on: Case 00038038 - Login fails". Empty with none.
     /// </summary>

@@ -182,6 +182,7 @@ internal sealed partial class AgentHost(Application app) : IDisposable
         }
 
         TickJira(now);
+        StopStaleSessions(now);
         RunScheduler(now);
         TickWorkReport(now);
     }
@@ -231,6 +232,23 @@ internal sealed partial class AgentHost(Application app) : IDisposable
         foreach (var t in result.Takeovers) Log.Info($"Takeover: {t.Title}");
         if (result.Takeovers.Count > 0) ShowAlert(result.Takeovers, takeover: true);
         Changed?.Invoke();
+    }
+
+    /// <summary>
+    /// Working sessions nobody stopped end with the work day (midnight for evening work), their
+    /// time counted up to the check-in (<see cref="Scheduler.StaleSessionEnd"/>). The task stays
+    /// where it is.
+    /// </summary>
+    private void StopStaleSessions(DateTimeOffset now)
+    {
+        var hours = _settings.ToWorkHours();
+        foreach (var item in _store.List(Stage.Intake, Stage.Planned).Where(i => i.IsWorking))
+        {
+            if (Scheduler.StaleSessionEnd(item, now, hours, _settings.PlanMinutes) is not { } end) continue;
+            _store.Save(Scheduler.EndSession(item, end) with { LastFiredUtc = now }, now);
+            Log.Info($"Stopped work on '{item.Title}': still running after its work day; time kept to {Display.Time(end)}");
+            Changed?.Invoke();
+        }
     }
 
     private async Task PollAsync(PollState state, Func<DateTimeOffset, Task<string>> poll, TimeSpan interval)
