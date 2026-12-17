@@ -187,7 +187,9 @@ First real run: 62 messages over 3 days; 9 meeting messages skipped, 53 into Int
 file: *Dismiss and ignore sender* on a mail item (address, or domain except your own), and an
 *Ignored senders* editor from the tray. Ignoring dismisses that sender's Intake items. Removing
 an entry clears the inbox `deltaLink` so the backfill window is re-read: mail that was skipped
-while ignored comes back, quietly, and dismissed items stay dismissed. This makes
+while ignored comes back, quietly, and dismissed items stay dismissed. This also holds with
+*Read my mail* switched off: the reset still happens, and the mail comes back when mail is
+switched on again. This makes
 `settings.json` app-written at runtime, so a file that fails to load is never overwritten.
 
 **Salesforce case links (0.5.1, 2026-10-23).** Mail whose subject or excerpt names a case
@@ -750,7 +752,8 @@ What else the spike showed:
 **As built (0.7.0, step 8).** Where this differs from the design below, this wins.
 
 - **Where you choose it.** The Plan dialog has **Put it on my Outlook calendar**, ticked by
-  default (`promoteByDefault`). Dragging a task onto the day view uses the same default.
+  default (`promoteByDefault`). Dragging a task onto the day view uses the same default for a task with no planned time,
+  and keeps the setting of one already planned with a time.
   Right-click a planned task for **Add to Outlook calendar** or **Remove from Outlook
   calendar…**; removing confirms, names the event, and leaves the task planned.
 - **The event.** Subject is the task title. Body is the snippet plus a footer with the item id.
@@ -1010,7 +1013,7 @@ off than the original plan.
 tools — Robert found he couldn't capture the meeting alert to show it. So exclusion works for
 local capture. Teams is still unchecked. Because that also blocks legitimate screenshots, there
 is now a switch: **Tray → Hide from screen capture** (`hideFromCapture`, default on), applied to
-every open rNotice window at once.
+every open rNotice window at once, except the Ticket queue window, which is never excluded.
 
 ### Toast (`toast`)
 
