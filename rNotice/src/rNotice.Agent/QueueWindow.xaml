@@ -198,6 +198,12 @@
                                 <Button x:Name="CreatePlanButton" DockPanel.Dock="Right" Content="Plan" Click="OnCreatePlan"
                                         Padding="18,4" FontWeight="SemiBold" IsEnabled="False"
                                         ToolTip="Asks when you'll do it, as planning anything else does. Nothing is kept if you cancel there." />
+                                <Button x:Name="CreatePlan1hButton" DockPanel.Dock="Right" Content="Plan 1h" Click="OnCreatePlan1h"
+                                        Padding="14,4" Margin="0,0,8,0" IsEnabled="False"
+                                        ToolTip="Plans an hour in your first free slot, without asking. If there's none, asks as Plan does." />
+                                <Button x:Name="CreatePlan15Button" DockPanel.Dock="Right" Content="Plan 15m" Click="OnCreatePlan15"
+                                        Padding="14,4" Margin="0,0,8,0" IsEnabled="False"
+                                        ToolTip="Plans 15 minutes in your first free slot, without asking. If there's none, asks as Plan does." />
                                 <Button DockPanel.Dock="Right" Content="Cancel" Click="OnCreateCancel" Padding="14,4" Margin="0,0,8,0"
                                         ToolTip="Clears the title and the description" />
                                 <TextBlock x:Name="CreateNote" DockPanel.Dock="Left" Opacity="0.7" FontSize="12"

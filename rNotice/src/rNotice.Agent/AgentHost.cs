@@ -1549,20 +1549,32 @@ internal sealed partial class AgentHost(Application app) : IDisposable
     /// Salesforce link in the text or from the case map. One neither knows goes to the routine
     /// as soon as the item exists, and the item picks the link up when the answer lands.
     /// </summary>
-    public bool CreateAndPlan(string title, string description, Window? owner)
+    public bool CreateAndPlan(string title, string description, Window? owner, int? quickMinutes = null)
     {
         if (string.IsNullOrWhiteSpace(title)) return false;
         var now = DateTimeOffset.UtcNow;
         var draft = rNotice.Core.Scheduling.Created.From(title, description, now);
         draft = draft with { CaseUrl = CaseUrlFor(draft, now) };
 
-        if (ShowPlanDialog(draft, except: Guid.Empty, owner) is not { } dialog) return false;
-        draft = Retitled(draft, dialog);
+        // Plan 15m / Plan 1h: the first free slot of that length, no dialog. With none free in
+        // the planning window, it falls back to asking, as Plan does.
+        DateTimeOffset? startUtc; int minutes; bool promote;
+        if (quickMinutes is { } quick &&
+            FreeSlots.Find(now, TimeSpan.FromMinutes(quick), PlanningHours(now), BlockedTime(Guid.Empty)) is [var first, ..])
+        {
+            (startUtc, minutes, promote) = (first, quick, _settings.PromoteByDefault);
+        }
+        else
+        {
+            if (ShowPlanDialog(draft, except: Guid.Empty, owner) is not { } dialog) return false;
+            draft = Retitled(draft, dialog);
+            (startUtc, minutes, promote) = (dialog.StartUtc, dialog.Minutes, dialog.Promote);
+        }
 
-        _store.Save(draft.Plan(dialog.StartUtc, dialog.StartUtc is null ? null : dialog.Minutes,
-            dialog.Promote, dialog.Promote ? _settings.PlanAlertLeadMinutes : 0), now);
-        Log.Info(dialog.StartUtc is { } start
-            ? $"Created '{draft.Title}' for {Display.Time(start)}, {dialog.Minutes} min"
+        _store.Save(draft.Plan(startUtc, startUtc is null ? null : minutes,
+            promote, promote ? _settings.PlanAlertLeadMinutes : 0), now);
+        Log.Info(startUtc is { } start
+            ? $"Created '{draft.Title}' for {Display.Time(start)}, {minutes} min" + (quickMinutes is null ? "" : " (quick plan)")
             : $"Created '{draft.Title}' with no time");
         Changed?.Invoke();
         _ = PromoteAsync();

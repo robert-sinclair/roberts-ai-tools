@@ -232,7 +232,7 @@ public partial class QueueWindow : Window
     {
         // A TextBox raises TextChanged as the XAML is parsed, before the rest of the tab exists.
         if (!IsInitialized) return;
-        CreatePlanButton.IsEnabled = !string.IsNullOrWhiteSpace(CreateTitle.Text);
+        CreatePlanButton.IsEnabled = CreatePlan15Button.IsEnabled = CreatePlan1hButton.IsEnabled = !string.IsNullOrWhiteSpace(CreateTitle.Text);
 
         var number = CaseLinks.FindAnyCaseNumber(CreateTitle.Text) ?? CaseLinks.FindCaseNumber(CreateDescription.Text);
         CreateNote.Text = number is null ? ""
@@ -247,6 +247,16 @@ public partial class QueueWindow : Window
     private void OnCreatePlan(object sender, RoutedEventArgs e)
     {
         if (_host.CreateAndPlan(CreateTitle.Text, CreateDescription.Text, this)) ClearCreate();
+    }
+
+    private void OnCreatePlan15(object sender, RoutedEventArgs e)
+    {
+        if (_host.CreateAndPlan(CreateTitle.Text, CreateDescription.Text, this, quickMinutes: 15)) ClearCreate();
+    }
+
+    private void OnCreatePlan1h(object sender, RoutedEventArgs e)
+    {
+        if (_host.CreateAndPlan(CreateTitle.Text, CreateDescription.Text, this, quickMinutes: 60)) ClearCreate();
     }
 
     private void ClearCreate()
