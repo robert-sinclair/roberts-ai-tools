@@ -1114,11 +1114,12 @@ internal sealed partial class AgentHost(Application app) : IDisposable
     private static Item Retitled(Item item, PlanDialog dialog) =>
         item.Source != Source.Calendar && dialog.PlanTitle is { Length: > 0 } title && title != item.Title ? item.Rename(title) : item;
 
-    private PlanDialog? ShowPlanDialog(Item item, Guid except, Window? owner, int groupOf = 0, DateTimeOffset? suggestFrom = null)
+    private PlanDialog? ShowPlanDialog(Item item, Guid except, Window? owner, int groupOf = 0, DateTimeOffset? suggestFrom = null,
+        int? minutes = null)
     {
         var hours = PlanningHours(DateTimeOffset.UtcNow);
         var from = suggestFrom is { } s && s > DateTimeOffset.UtcNow ? s : DateTimeOffset.UtcNow;
-        var dialog = new PlanDialog(item, _settings.PlanMinutes, item.PlannedStartUtc is null ? _settings.PromoteByDefault : item.PromoteToCalendar,
+        var dialog = new PlanDialog(item, minutes ?? _settings.PlanMinutes, item.PlannedStartUtc is null ? _settings.PromoteByDefault : item.PromoteToCalendar,
             minutes => FreeSlots.Find(from, TimeSpan.FromMinutes(minutes), hours, BlockedTime(except)),
             _calendarKnownUtc, hours,
             day => DayGrid.Build(day, hours, AgendaFor(day, except), DateTimeOffset.UtcNow),
@@ -1556,25 +1557,17 @@ internal sealed partial class AgentHost(Application app) : IDisposable
         var draft = rNotice.Core.Scheduling.Created.From(title, description, now);
         draft = draft with { CaseUrl = CaseUrlFor(draft, now) };
 
-        // Plan 15m / Plan 1h: the first free slot of that length, no dialog. With none free in
-        // the planning window, it falls back to asking, as Plan does.
-        DateTimeOffset? startUtc; int minutes; bool promote;
-        if (quickMinutes is { } quick &&
-            FreeSlots.Find(now, TimeSpan.FromMinutes(quick), PlanningHours(now), BlockedTime(Guid.Empty)) is [var first, ..])
-        {
-            (startUtc, minutes, promote) = (first, quick, _settings.PromoteByDefault);
-        }
-        else
-        {
-            if (ShowPlanDialog(draft, except: Guid.Empty, owner) is not { } dialog) return false;
-            draft = Retitled(draft, dialog);
-            (startUtc, minutes, promote) = (dialog.StartUtc, dialog.Minutes, dialog.Promote);
-        }
+        // Plan 15m / Plan 1h open the Plan dialog with that length chosen, so its suggestions
+        // are free slots of that length and the first is selected. Nothing is planned until you
+        // confirm there.
+        if (ShowPlanDialog(draft, except: Guid.Empty, owner, minutes: quickMinutes) is not { } dialog) return false;
+        draft = Retitled(draft, dialog);
+        var (startUtc, minutes, promote) = (dialog.StartUtc, dialog.Minutes, dialog.Promote);
 
         _store.Save(draft.Plan(startUtc, startUtc is null ? null : minutes,
             promote, promote ? _settings.PlanAlertLeadMinutes : 0), now);
         Log.Info(startUtc is { } start
-            ? $"Created '{draft.Title}' for {Display.Time(start)}, {minutes} min" + (quickMinutes is null ? "" : " (quick plan)")
+            ? $"Created '{draft.Title}' for {Display.Time(start)}, {minutes} min"
             : $"Created '{draft.Title}' with no time");
         Changed?.Invoke();
         _ = PromoteAsync();
