@@ -1536,6 +1536,25 @@ Nothing is selected while the tab is open, so **P**, **C**, **Del** and the rest
 act on — and the detail pane isn't showing an item you can't see. Typing was already safe: the key
 handler ignores keys raised from an editable text box.
 
+**Unsent email check (0.16.0, 2026-12-17).** Asked by Robert: "sometimes I forget to hit send on
+an email and it sits". Four options were mocked up for review (A Intake item, B nudge window,
+C ride along with the work report, D watch Outlook's windows). Robert picked **C**, with changes:
+- **With the work report.** Every time the work report's window asks, rNotice reads Drafts fresh
+  and lists, under the question, drafts that look forgotten: addressed to someone (To or Cc), not
+  edited for 10 minutes (so not the one you're typing), edited in the last 7 days, and not ignored.
+  Each has **Open** (opens it in Outlook) and **Ignore**.
+- **Ignore.** An ignored draft isn't listed with your unsent emails again. Only its id is kept,
+  encrypted, and dropped once the draft is sent or deleted.
+- **09:00 review.** On a work day at 09:00 (or the first chance after, if the PC was off), a
+  window lists **every** draft, newest first, ignored ones included, each with Open and Ignore or
+  Stop ignoring. Nothing pops up if Drafts is empty.
+- **15:45 check.** Kept from option C: what's still unsent, if anything.
+- **Reads** each draft's subject, To and Cc names, last-edited time and link, never the body.
+  Read-only, as before. This is a new use of `Mail.Read`, which IT approved for reading the inbox:
+  a heads-up note is drafted in `requests/IT-NOTE-DRAFTS.md`.
+- **Dev view → Unsent email check:** *Check Outlook drafts* (on by default) and *Review drafts now*.
+  The Drafts line under Timers shows the last read and how many are ignored.
+
 **Old case numbers in the work report; forgotten working sessions (0.15.2, 2026-12-14).** Asked
 by Robert: the work report kept suggesting an old case. It suggested the first task marked Working
 on it, whenever that started, and three sessions had never been stopped (Oct 27, Oct 28, Dec 7).

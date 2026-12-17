@@ -22,6 +22,12 @@
                     ToolTip="Copies the first line to every half hour" />
         </DockPanel>
 
+        <!-- Unsent email check (0.16.0): drafts you forgot to send, read fresh each time this asks. -->
+        <StackPanel x:Name="DraftsPanel" DockPanel.Dock="Bottom" Margin="0,12,0,0" Visibility="Collapsed">
+            <TextBlock x:Name="DraftsHeading" FontWeight="SemiBold" Foreground="#B45309" />
+            <StackPanel x:Name="DraftsList" />
+        </StackPanel>
+
         <ScrollViewer x:Name="Scroll" VerticalScrollBarVisibility="Auto" MaxHeight="480">
             <StackPanel x:Name="Lines" />
         </ScrollViewer>

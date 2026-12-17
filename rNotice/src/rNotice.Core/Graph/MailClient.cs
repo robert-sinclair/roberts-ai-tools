@@ -167,6 +167,31 @@ public sealed class MailClient(GraphClient graph)
                 ? read.GetBoolean() : null);
     }
 
+    /// <summary>
+    /// Your Drafts folder, newest first, up to <paramref name="max"/>: subject, To and Cc names,
+    /// last edited and the link to open it. Never the body (unsent email check, 0.16.0).
+    /// </summary>
+    public async Task<IReadOnlyList<Rules.Draft>> GetDraftsAsync(int max, CancellationToken ct)
+    {
+        var path = "/me/mailFolders/drafts/messages?$select=id,subject,toRecipients,ccRecipients,lastModifiedDateTime,webLink" +
+                   $"&$orderby=lastModifiedDateTime%20desc&$top={Math.Min(max, 100)}";
+        var drafts = new List<Rules.Draft>();
+        await foreach (var m in _graph.GetPagedAsync(path, ct).ConfigureAwait(false))
+        {
+            if (Str(m, "id") is not { } id || Str(m, "lastModifiedDateTime") is not { } edited) continue;
+            var recipients = new List<string>();
+            foreach (var field in new[] { "toRecipients", "ccRecipients" })
+                if (m.TryGetProperty(field, out var list) && list.ValueKind == JsonValueKind.Array)
+                    foreach (var r in list.EnumerateArray())
+                        if (r.TryGetProperty("emailAddress", out var a) && (Str(a, "name") ?? Str(a, "address")) is { Length: > 0 } who)
+                            recipients.Add(who);
+            drafts.Add(new Rules.Draft(id, Str(m, "subject") is { Length: > 0 } s ? s : "(no subject)", recipients,
+                DateTimeOffset.Parse(edited, System.Globalization.CultureInfo.InvariantCulture), Str(m, "webLink")));
+            if (drafts.Count >= max) break;
+        }
+        return drafts;
+    }
+
     private static string? Str(JsonElement e, string name) =>
         e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
 }

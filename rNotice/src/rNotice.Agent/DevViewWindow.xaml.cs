@@ -27,6 +27,7 @@ public partial class DevViewWindow : Window
         JiraRoutineUrl.Text = _host.JiraRoutineFireUrl ?? "";
         JiraEmail.Text = _host.JiraEmail;
         ClearCompletedNow.IsChecked = _host.ClearCompletedImmediately;
+        DraftCheck.IsChecked = _host.DraftCheckEnabled;
         _loaded = true;
         Render();
     }
@@ -196,6 +197,13 @@ public partial class DevViewWindow : Window
     private void OnRefreshNow(object sender, RoutedEventArgs e) => _host.RefreshNow();
 
     private void OnTestWorkReport(object sender, RoutedEventArgs e) => _host.TestWorkReport();
+
+    private void OnDraftCheckChanged(object sender, RoutedEventArgs e)
+    {
+        if (_loaded) _host.SetDraftCheck(DraftCheck.IsChecked == true);
+    }
+
+    private void OnReviewDrafts(object sender, RoutedEventArgs e) => _ = _host.ShowDraftsAsync(review: true);
 
     private async void OnCheckPresence(object sender, RoutedEventArgs e)
     {

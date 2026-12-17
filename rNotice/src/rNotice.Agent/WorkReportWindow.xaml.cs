@@ -55,6 +55,21 @@ internal sealed partial class WorkReportWindow : Window
             Show();
             PlaceBottomRight();
         }
+        _ = LoadDraftsAsync();
+    }
+
+    /// <summary>
+    /// The unsent email check rides along (0.16.0): every time this window asks, Drafts are read
+    /// fresh and any you forgot to send are listed under the question.
+    /// </summary>
+    private async Task LoadDraftsAsync()
+    {
+        var drafts = await _host.UnsentDraftsAsync();
+        if (!IsLoaded) return;
+        DraftsList.Children.Clear();
+        foreach (var d in drafts) DraftsList.Children.Add(DraftRow.Build(_host, d, ignored: false));
+        DraftsHeading.Text = drafts.Count == 1 ? "✉ An email you didn't send" : $"✉ {drafts.Count} emails you didn't send";
+        DraftsPanel.Visibility = drafts.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void AddLine(ReportSlot slot, IReadOnlyList<ReportSuggestion> suggestions)

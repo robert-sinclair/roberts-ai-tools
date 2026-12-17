@@ -32,6 +32,13 @@ public sealed record AgentSettings
     public string WorkReportFile { get; init; } = "work-report.xlsx";
 
     /// <summary>
+    /// The unsent email check (0.16.0): drafts you forgot to send, in the work report's window,
+    /// a 09:00 review of every draft and a 15:45 check. Reads draft subjects, recipients and
+    /// times, never bodies. Dev view → Check Outlook drafts switches it.
+    /// </summary>
+    public bool DraftCheckEnabled { get; init; } = true;
+
+    /// <summary>
     /// How often both sources are checked. One interval for both, so "next refresh" means one
     /// thing. Floor of 30 seconds — never tighten polling without measuring (SPEC.md, <i>Polling</i>).
     /// Replaces calendarPollSeconds and workbookPollSeconds; old keys in the file are ignored.

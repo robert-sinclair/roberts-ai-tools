@@ -16,6 +16,14 @@
             <TextBlock Opacity="0.6" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,16"
                        Text="Asks about the half hour you're in now, at once, even with the work report off. Log writes a real row to work-report.xlsx, with Source Test. The real question at :29 or :59 still comes." />
 
+            <!-- Unsent email check (0.16.0) -->
+            <TextBlock Text="Unsent email check" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,6" />
+            <CheckBox x:Name="DraftCheck" Content="Check Outlook drafts"
+                      Checked="OnDraftCheckChanged" Unchecked="OnDraftCheckChanged" />
+            <Button Content="Review drafts now" HorizontalAlignment="Left" Padding="12,3" Margin="0,8,0,0" Click="OnReviewDrafts" />
+            <TextBlock Opacity="0.6" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,16"
+                       Text="Drafts addressed to someone and untouched for 10 minutes show under the work report's question each time it asks. At 09:00 on a work day every draft is listed, ignored ones too; at 15:45 what's still unsent. Reads subject, recipients and last-edited time, never the body. Review drafts now shows the 09:00 review at once." />
+
             <!-- Ticket queue -->
             <TextBlock Text="Ticket queue" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,6" />
             <CheckBox x:Name="ClearCompletedNow" Content="Clear complete tickets immediately"

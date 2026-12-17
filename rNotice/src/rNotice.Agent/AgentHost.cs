@@ -185,6 +185,7 @@ internal sealed partial class AgentHost(Application app) : IDisposable
         StopStaleSessions(now);
         RunScheduler(now);
         TickWorkReport(now);
+        TickDrafts(now);
     }
 
     /// <summary>
@@ -1311,6 +1312,7 @@ internal sealed partial class AgentHost(Application app) : IDisposable
             false));
         timers.Add(new DevTimer("Alerts", When(_lastTickUtc) is { } t ? t + TickInterval : null, false, "scheduler, every 5 s", false));
         timers.Add(ReportDevTimer(DateTimeOffset.UtcNow));
+        timers.Add(DraftsDevTimer());
         timers.Add(new DevTimer("Cleanup", When(_nextPurge), false, $"closed items older than {_settings.RetentionDays} days", false));
         return timers;
     }
