@@ -75,7 +75,7 @@
                 <TextBlock x:Name="JiraTokenResult" VerticalAlignment="Center" Margin="10,0,0,0" TextWrapping="Wrap" />
             </DockPanel>
             <TextBlock Opacity="0.6" FontSize="12" TextWrapping="Wrap" Margin="0,8,0,0"
-                       Text="Reads the Jira tab's filter straight from Jira. Read only: the one call is the issue search. A scoped token with only read:jira-work is enough. Stored encrypted with Windows DPAPI, never in settings.json. When set, the Jira routine below isn't used." />
+                       Text="Reads the Jira tab's filter straight from Jira. Read only: it searches for issues and, when the search finds none, looks once at your own account to check the token was accepted. A scoped token with only read:jira-work is enough. Stored encrypted with Windows DPAPI, never in settings.json. When set, the Jira routine below isn't used." />
 
             <!-- Jira routine -->
             <TextBlock Text="Jira routine (fallback)" FontSize="15" FontWeight="SemiBold" Margin="0,20,0,6" />

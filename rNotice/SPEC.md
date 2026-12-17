@@ -1685,15 +1685,19 @@ routine was never set up, and a direct read is simpler.
 - **Setup:** tray → Dev view → **Jira**: your Atlassian email and an API token from
   id.atlassian.com. **Save and check** stores both encrypted with DPAPI and reads the filter once,
   so a wrong token shows at once. A scoped token with only `read:jira-work` is enough.
-- **The call:** one, the issue search (`POST /rest/api/3/search/jql`), with Basic auth, 100 per
-  page, up to 200 tickets. A classic token works at the site address. A scoped token only works
-  through Atlassian's gateway (`api.atlassian.com/ex/jira/<cloudId>`), so if the site refuses
-  (401/403), rNotice reads the cloud ID from the site's public `/_edge/tenant_info` and tries
-  the gateway. Whichever works is remembered.
+- **The calls:** the issue search (`POST /rest/api/3/search/jql`), with Basic auth, 100 per
+  page, up to 200 tickets; and, only when the site's search finds no tickets and skips none, one look at the
+  signed-in account (`GET /rest/api/3/myself`) to see whether the site accepted the token. A classic
+  token works at the site address. A scoped token only works through Atlassian's gateway
+  (`api.atlassian.com/ex/jira/<cloudId>`), so if the site refuses (401/403) on the search or on that
+  look, rNotice reads the cloud ID from the site's public `/_edge/tenant_info` and tries the
+  gateway. Whichever works is remembered. If the look is inconclusive (a network failure, a
+  timeout, or any status other than success, 401 or 403), the empty result stands and nothing is
+  remembered, so the next refresh checks again.
 - **Where the token goes:** only to an `https://….atlassian.net` site and the gateway. The site
   comes from `jiraUrl` and is checked before anything is sent.
 - **When:** as before, only when you open the tab or press Refresh. With a token, the list goes
-  stale after 5 minutes rather than 30, since a read is one quick call. No background polling.
+  stale after 5 minutes rather than 30, since a read is a quick call or two. No background polling.
 - **Read only:** nothing is written to Jira, as for the routine.
 - **IT:** this is a new read from Robert's machine. It's his own token, read-only, for one filter.
 - The **Jira routine** stays as the fallback and is used only when no token is set.

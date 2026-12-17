@@ -90,6 +90,198 @@ public class JiraClientTests
     }
 
     [Fact]
+    public async Task A_scoped_token_whose_site_search_comes_back_empty_is_tried_through_the_gateway()
+    {
+        // The site answers the search 200 with no issues (as if anonymous) but refuses the token on /myself.
+        var fake = new FakeHandler()
+            .Respond(HttpStatusCode.OK, Page(true, null))
+            .Respond(HttpStatusCode.Unauthorized, "{}")
+            .Respond(HttpStatusCode.OK, $$"""{"cloudId":"{{CloudId}}"}""")
+            .Respond(HttpStatusCode.OK, Page(true, null, Issue("SAASK-1")))
+            .Respond(HttpStatusCode.OK, Page(true, null, Issue("SAASK-1")));
+        var client = new JiraClient(new HttpClient(fake));
+
+        var (tickets, _) = await client.SearchAsync(Site, "me@example.com", "scoped", Jql, default);
+        await client.SearchAsync(Site, "me@example.com", "scoped", Jql, default);
+
+        Assert.Equal("SAASK-1", tickets.Single().Key);
+        Assert.Equal(
+        [
+            $"{Site}/rest/api/3/search/jql",
+            $"{Site}/rest/api/3/myself",
+            $"{Site}/_edge/tenant_info",
+            $"https://api.atlassian.com/ex/jira/{CloudId}/rest/api/3/search/jql",
+            $"https://api.atlassian.com/ex/jira/{CloudId}/rest/api/3/search/jql",   // remembered: no second /myself
+        ], fake.Requests.Select(r => r.RequestUri!.ToString()));
+        Assert.Equal("me@example.com:scoped",
+            Encoding.UTF8.GetString(Convert.FromBase64String(fake.Requests[1].Headers.Authorization!.Parameter!)));
+    }
+
+    [Fact]
+    public async Task A_filter_that_finds_nothing_with_a_token_the_site_accepts_stays_on_the_site()
+    {
+        var fake = new FakeHandler()
+            .Respond(HttpStatusCode.OK, Page(true, null))
+            .Respond(HttpStatusCode.OK, """{"accountId":"abc"}""")
+            .Respond(HttpStatusCode.OK, Page(true, null));
+        var client = new JiraClient(new HttpClient(fake));
+
+        var (first, _) = await client.SearchAsync(Site, "me@example.com", "classic", Jql, default);
+        var (second, _) = await client.SearchAsync(Site, "me@example.com", "classic", Jql, default);
+
+        Assert.Empty(first);
+        Assert.Empty(second);
+        Assert.Equal(
+        [
+            $"{Site}/rest/api/3/search/jql",
+            $"{Site}/rest/api/3/myself",
+            $"{Site}/rest/api/3/search/jql",   // remembered: no second /myself
+        ], fake.Requests.Select(r => r.RequestUri!.ToString()));
+    }
+
+    /// <summary>Answers each request from a function, which may throw; records the addresses asked.</summary>
+    private sealed class Scripted(Func<HttpRequestMessage, HttpResponseMessage> respond) : HttpMessageHandler
+    {
+        public List<string> Uris { get; } = [];
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            Uris.Add(request.RequestUri!.ToString());
+            return Task.FromResult(respond(request));
+        }
+    }
+
+    private static HttpResponseMessage Json(HttpStatusCode status, string json) =>
+        new(status) { Content = new StringContent(json, Encoding.UTF8, "application/json") };
+
+    [Fact]
+    public async Task A_failed_check_of_the_site_leaves_an_empty_result_empty_and_is_made_again_next_time()
+    {
+        var handler = new Scripted(r => r.RequestUri!.AbsolutePath.EndsWith("/myself")
+            ? throw new HttpRequestException("network down")
+            : Json(HttpStatusCode.OK, Page(true, null)));
+        var client = new JiraClient(new HttpClient(handler));
+
+        var (first, _) = await client.SearchAsync(Site, "me@example.com", "classic", Jql, default);
+        var (second, _) = await client.SearchAsync(Site, "me@example.com", "classic", Jql, default);
+
+        Assert.Empty(first);
+        Assert.Empty(second);
+        Assert.Equal(
+        [
+            $"{Site}/rest/api/3/search/jql",
+            $"{Site}/rest/api/3/myself",
+            $"{Site}/rest/api/3/search/jql",   // not remembered: the check is made again
+            $"{Site}/rest/api/3/myself",
+        ], handler.Uris);
+    }
+
+    [Fact]
+    public async Task A_timeout_on_the_check_leaves_an_empty_result_empty_and_is_made_again_next_time()
+    {
+        var handler = new Scripted(r => r.RequestUri!.AbsolutePath.EndsWith("/myself")
+            ? throw new TaskCanceledException("timed out")   // not the caller's token
+            : Json(HttpStatusCode.OK, Page(true, null)));
+
+        var client = new JiraClient(new HttpClient(handler));
+        var (tickets, _) = await client.SearchAsync(Site, "me@example.com", "classic", Jql, default);
+        await client.SearchAsync(Site, "me@example.com", "classic", Jql, default);
+
+        Assert.Empty(tickets);
+        Assert.Equal(2, handler.Uris.Count(u => u.EndsWith("/myself")));   // nothing remembered
+    }
+
+    [Fact]
+    public async Task Cancelling_during_the_check_still_cancels()
+    {
+        using var cts = new CancellationTokenSource();
+        var handler = new Scripted(r =>
+        {
+            if (!r.RequestUri!.AbsolutePath.EndsWith("/myself")) return Json(HttpStatusCode.OK, Page(true, null));
+            cts.Cancel();
+            throw new TaskCanceledException("cancelled", null, cts.Token);
+        });
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            new JiraClient(new HttpClient(handler)).SearchAsync(Site, "me@example.com", "classic", Jql, cts.Token));
+    }
+
+    [Fact]
+    public async Task A_403_on_the_check_sends_an_empty_search_to_the_gateway()
+    {
+        var handler = new Scripted(r => r.RequestUri!.AbsolutePath switch
+        {
+            "/rest/api/3/myself" => Json(HttpStatusCode.Forbidden, "{}"),
+            "/_edge/tenant_info" => Json(HttpStatusCode.OK, $$"""{"cloudId":"{{CloudId}}"}"""),
+            _ when r.RequestUri!.Host == "api.atlassian.com" => Json(HttpStatusCode.OK, Page(true, null, Issue("SAASK-1"))),
+            _ => Json(HttpStatusCode.OK, Page(true, null)),
+        });
+
+        var (tickets, _) = await new JiraClient(new HttpClient(handler)).SearchAsync(Site, "me@example.com", "scoped", Jql, default);
+
+        Assert.Equal("SAASK-1", tickets.Single().Key);
+        Assert.Equal($"https://api.atlassian.com/ex/jira/{CloudId}/rest/api/3/search/jql", handler.Uris[^1]);
+    }
+
+    [Fact]
+    public async Task A_server_error_on_the_check_leaves_an_empty_result_and_is_made_again_next_time()
+    {
+        var handler = new Scripted(r => r.RequestUri!.AbsolutePath.EndsWith("/myself")
+            ? Json(HttpStatusCode.InternalServerError, "{}")
+            : Json(HttpStatusCode.OK, Page(true, null)));
+
+        var client = new JiraClient(new HttpClient(handler));
+        var (tickets, _) = await client.SearchAsync(Site, "me@example.com", "classic", Jql, default);
+        await client.SearchAsync(Site, "me@example.com", "classic", Jql, default);
+
+        Assert.Empty(tickets);
+        Assert.Equal(
+        [
+            $"{Site}/rest/api/3/search/jql", $"{Site}/rest/api/3/myself",
+            $"{Site}/rest/api/3/search/jql", $"{Site}/rest/api/3/myself",
+        ], handler.Uris);
+    }
+
+    [Fact]
+    public async Task A_refused_check_and_a_refused_gateway_says_so()
+    {
+        var handler = new Scripted(r => r.RequestUri!.AbsolutePath switch
+        {
+            "/rest/api/3/myself" => Json(HttpStatusCode.Unauthorized, "{}"),
+            "/_edge/tenant_info" => Json(HttpStatusCode.OK, $$"""{"cloudId":"{{CloudId}}"}"""),
+            _ when r.RequestUri!.Host == "api.atlassian.com" => Json(HttpStatusCode.Unauthorized, "{}"),
+            _ => Json(HttpStatusCode.OK, Page(true, null)),
+        });
+
+        var ex = await Assert.ThrowsAsync<JiraException>(() =>
+            new JiraClient(new HttpClient(handler)).SearchAsync(Site, "me@example.com", "bad", Jql, default));
+        Assert.Contains("refused", ex.Message);
+    }
+
+    [Fact]
+    public async Task Tickets_found_at_the_site_are_not_followed_by_a_check()
+    {
+        var handler = new Scripted(r => Json(HttpStatusCode.OK, Page(true, null, Issue("SAASK-1"))));
+
+        var (tickets, _) = await new JiraClient(new HttpClient(handler)).SearchAsync(Site, "me@example.com", "classic", Jql, default);
+
+        Assert.Equal("SAASK-1", tickets.Single().Key);
+        Assert.Equal([$"{Site}/rest/api/3/search/jql"], handler.Uris);
+    }
+
+    [Fact]
+    public async Task A_page_where_every_issue_is_skipped_is_not_followed_by_a_check()
+    {
+        var handler = new Scripted(r => Json(HttpStatusCode.OK, Page(true, null, Issue("not a key"))));
+
+        var (tickets, skipped) = await new JiraClient(new HttpClient(handler)).SearchAsync(Site, "me@example.com", "classic", Jql, default);
+
+        Assert.Empty(tickets);
+        Assert.Equal(1, skipped);
+        Assert.Equal([$"{Site}/rest/api/3/search/jql"], handler.Uris);
+    }
+
+    [Fact]
     public async Task Refused_both_ways_says_so()
     {
         var fake = new FakeHandler()
