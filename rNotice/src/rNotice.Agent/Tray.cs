@@ -38,6 +38,7 @@ internal sealed class Tray : IDisposable
     private readonly WinForms.ToolStripMenuItem _startupItem;
     private readonly WinForms.ToolStripMenuItem _captureItem;
     private readonly WinForms.ToolStripMenuItem _reportItem;
+    private readonly WinForms.ToolStripMenuItem _draftsItem;
     private readonly Dictionary<TrayState, Drawing.Icon> _icons = [];
     private readonly List<IntPtr> _handles = [];
 
@@ -72,7 +73,24 @@ internal sealed class Tray : IDisposable
             ToolTipText = "At :29 and :59 in work hours, asks what you worked on and adds it to work-report.xlsx in OneDrive"
         };
 
+        // The unsent email check (0.16.0): on by default. Same switch as Dev view → Check Outlook drafts.
+        _draftsItem = new WinForms.ToolStripMenuItem("Alert on email drafts", null, (_, _) =>
+        {
+            _host.SetDraftCheck(!_host.DraftCheckEnabled);
+            _draftsItem!.Checked = _host.DraftCheckEnabled;
+        })
+        {
+            Checked = _host.DraftCheckEnabled,
+            ToolTipText = "Lists drafts you forgot to send with the work report, reviews every draft at 09:00 and checks again at 15:45"
+        };
+
         var menu = new WinForms.ContextMenuStrip();
+        // The Dev view can switch these too: show what's true each time the menu opens.
+        menu.Opening += (_, _) =>
+        {
+            _draftsItem.Checked = _host.DraftCheckEnabled;
+            _reportItem.Checked = _host.WorkReportEnabled;
+        };
         menu.Items.AddRange(
         [
             _statusItem,
@@ -85,6 +103,7 @@ internal sealed class Tray : IDisposable
             new WinForms.ToolStripMenuItem("Ticket queue…", null, (_, _) => _host.OpenTicketQueue(null, null)),
             new WinForms.ToolStripMenuItem("Dev view", null, (_, _) => _host.OpenDevView()),
             _reportItem,
+            _draftsItem,
             new WinForms.ToolStripSeparator(),
             new WinForms.ToolStripMenuItem("Ignored senders…", null, (_, _) => _host.OpenIgnoredSenders()),
             new WinForms.ToolStripMenuItem("Watched Teams chats…", null, (_, _) => _host.OpenWatchedChats()),
