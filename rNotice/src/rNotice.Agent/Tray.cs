@@ -48,11 +48,41 @@ internal sealed class Tray : IDisposable
         foreach (var state in Enum.GetValues<TrayState>()) _icons[state] = Build(state, 32);
 
         _statusItem = new WinForms.ToolStripMenuItem("Starting…") { Enabled = false };
-        _signInItem = new WinForms.ToolStripMenuItem("Sign in…", null, (_, _) => _host.SignIn()) { Visible = false };
+        _signInItem = new WinForms.ToolStripMenuItem("Sign in…", null, (_, _) => _host.SignIn())
+        {
+            Visible = false,
+            ToolTipText = "Sign in with your Bravura account so rNotice can read your mail, chats and calendar"
+        };
         _startupItem = new WinForms.ToolStripMenuItem("Start with Windows", null, OnStartupClicked)
         {
-            Checked = AutoStart.IsEnabled()
+            Checked = AutoStart.IsEnabled(),
+            ToolTipText = "Starts rNotice when you sign in to Windows"
         };
+
+        // A tick box that saves its setting straight away. The menu shows what the host holds.
+        WinForms.ToolStripMenuItem Toggle(string text, string tip, Func<bool> get, Action<bool> set)
+        {
+            var item = new WinForms.ToolStripMenuItem(text) { Checked = get(), ToolTipText = tip };
+            item.Click += (_, _) =>
+            {
+                set(!get());
+                item.Checked = get();
+            };
+            return item;
+        }
+
+        var mailItem = Toggle("Read my mail",
+            "Reads your recent mail into Intake. Off: it stops adding mail to Intake. Items already there stay.",
+            () => _host.MailEnabled, _host.SetMailEnabled);
+        var teamsItem = Toggle("Read my Teams chats",
+            "Reads the Teams chats you watch into Intake. Off: it stops, and the chat routine waits too.",
+            () => _host.TeamsEnabled, _host.SetTeamsEnabled);
+        var presenceItem = Toggle("Read my Teams presence",
+            "Reads your Teams presence in meetings. Off: alerts and prompts always show, and joins made in Teams aren't detected.",
+            () => _host.PresenceEnabled, _host.SetPresenceEnabled);
+        var calendarItem = Toggle("Put planned tasks on my calendar by default",
+            "Starting tick for \"Put it on my Outlook calendar\" on a task with no planned time. Events are tentative, no attendees.",
+            () => _host.PromoteByDefault, _host.SetPromoteByDefault);
 
         // Ticked by default. Untick to take a screenshot or share the alert in a call.
         _captureItem = new WinForms.ToolStripMenuItem("Hide from screen capture", null, (_, _) =>
@@ -60,7 +90,10 @@ internal sealed class Tray : IDisposable
             _host.SetHideFromCapture(!_host.HideFromCapture);
             _captureItem!.Checked = _host.HideFromCapture;
         })
-        { Checked = _host.HideFromCapture };
+        {
+            Checked = _host.HideFromCapture,
+            ToolTipText = "Asks Windows to keep most rNotice windows out of screenshots and screen captures. Untick to show someone rNotice."
+        };
 
         // The work report (P2.7): off by default.
         _reportItem = new WinForms.ToolStripMenuItem("Work report every 30 min", null, (_, _) =>
@@ -97,22 +130,40 @@ internal sealed class Tray : IDisposable
             _signInItem,
             new WinForms.ToolStripSeparator(),
             new WinForms.ToolStripMenuItem($"Open queue ({HotKeyWindow.Description})", null, (_, _) => _host.OpenQueue())
-                { Font = new Drawing.Font(WinForms.Control.DefaultFont, Drawing.FontStyle.Bold) },
-            new WinForms.ToolStripMenuItem("Refresh now", null, (_, _) => _host.RefreshNow()),
-            new WinForms.ToolStripMenuItem("Preview meeting alert", null, (_, _) => _host.PreviewMeetingAlert()),
-            new WinForms.ToolStripMenuItem("Ticket queue…", null, (_, _) => _host.OpenTicketQueue(null, null)),
-            new WinForms.ToolStripMenuItem("Dev view", null, (_, _) => _host.OpenDevView()),
+                {
+                    Font = new Drawing.Font(WinForms.Control.DefaultFont, Drawing.FontStyle.Bold),
+                    ToolTipText = "Opens the queue: Intake, Done, Completed tickets, Create and Jira tabs, and your planned day"
+                },
+            new WinForms.ToolStripMenuItem("Refresh now", null, (_, _) => _host.RefreshNow())
+                { ToolTipText = "Checks your calendar and workbook now, plus mail and Teams if they are switched on." },
+            new WinForms.ToolStripMenuItem("Preview meeting alert", null, (_, _) => _host.PreviewMeetingAlert())
+                { ToolTipText = "Shows your next meeting's alert as it will look before it starts. Its buttons act on that real meeting." },
+            new WinForms.ToolStripMenuItem("Ticket queue…", null, (_, _) => _host.OpenTicketQueue(null, null))
+                { ToolTipText = "Opens your ordered list of case numbers, each marked Not started, Started or Complete" },
+            new WinForms.ToolStripMenuItem("Dev view", null, (_, _) => _host.OpenDevView())
+                { ToolTipText = "Technical status: timers, presence, and the routine and Jira set-up" },
             _reportItem,
             _draftsItem,
             new WinForms.ToolStripSeparator(),
-            new WinForms.ToolStripMenuItem("Ignored senders…", null, (_, _) => _host.OpenIgnoredSenders()),
-            new WinForms.ToolStripMenuItem("Watched Teams chats…", null, (_, _) => _host.OpenWatchedChats()),
+            new WinForms.ToolStripMenuItem("Ignored senders…", null, (_, _) => _host.OpenIgnoredSenders())
+                { ToolTipText = "Senders or domains whose mail rNotice ignores. Add or remove them here." },
+            new WinForms.ToolStripMenuItem("Watched Teams chats…", null, (_, _) => _host.OpenWatchedChats())
+                { ToolTipText = "Choose which Teams chats rNotice watches" },
+            new WinForms.ToolStripSeparator(),
+            mailItem,
+            teamsItem,
+            presenceItem,
+            calendarItem,
+            new WinForms.ToolStripSeparator(),
             _captureItem,
             _startupItem,
-            new WinForms.ToolStripMenuItem("Open log folder", null, (_, _) => OpenFolder(Paths.Logs)),
-            new WinForms.ToolStripMenuItem("Open settings file", null, (_, _) => OpenFolder(Paths.Root)),
+            new WinForms.ToolStripMenuItem("Open log folder", null, (_, _) => OpenFolder(Paths.Logs))
+                { ToolTipText = "Opens the folder with rNotice's log files" },
+            new WinForms.ToolStripMenuItem("Open settings file", null, (_, _) => OpenFolder(Paths.Root))
+                { ToolTipText = "Opens the data folder with settings.json. Edit it only while rNotice is closed." },
             new WinForms.ToolStripSeparator(),
             new WinForms.ToolStripMenuItem("Exit rNotice", null, (_, _) => _host.Exit())
+                { ToolTipText = "Closes rNotice. It starts again at your next sign-in if Start with Windows is ticked." }
         ]);
 
         _icon = new WinForms.NotifyIcon

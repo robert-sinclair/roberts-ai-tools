@@ -49,7 +49,7 @@ public static class Jira
     /// <summary>Opening the tab asks the routine again once the list is this old.</summary>
     public static readonly TimeSpan Stale = TimeSpan.FromMinutes(30);
 
-    /// <summary>Reading Jira directly is one quick call, so the list is refreshed sooner.</summary>
+    /// <summary>Reading Jira directly is a quick call or two, so the list is refreshed sooner.</summary>
     public static readonly TimeSpan StaleDirect = TimeSpan.FromMinutes(5);
 
     private static readonly Regex Key = new(@"^[A-Z][A-Z0-9_]{0,19}-[0-9]{1,9}$", RegexOptions.CultureInvariant);

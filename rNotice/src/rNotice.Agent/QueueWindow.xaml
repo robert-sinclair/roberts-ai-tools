@@ -141,7 +141,8 @@
                 <TabControl x:Name="Tabs" Grid.Row="0" SelectionChanged="OnTabChanged">
                     <TabItem>
                         <TabItem.Header>
-                            <TextBlock x:Name="IntakeHeader" Text="Intake" FontWeight="SemiBold" />
+                            <TextBlock x:Name="IntakeHeader" Text="Intake" FontWeight="SemiBold"
+                                       ToolTip="Items waiting for you, by day, such as mail, Teams chats and tasks. Plan one to give it a time, or dismiss it." />
                         </TabItem.Header>
                         <ListBox x:Name="IntakeList" SelectionMode="Extended" SelectionChanged="OnSelectionChanged" GotKeyboardFocus="OnListFocus"
                                  PreviewMouseLeftButtonDown="OnMouseDown" PreviewMouseMove="OnMouseMove"
@@ -152,7 +153,8 @@
                     <!-- The Done tab is also a drop target: drag an item onto its header to finish it. -->
                     <TabItem x:Name="DoneTab" AllowDrop="True" DragOver="OnDoneDragOver" DragLeave="OnDoneDragLeave" Drop="OnDoneDrop">
                         <TabItem.Header>
-                            <TextBlock x:Name="DoneHeader" Text="Done" FontWeight="SemiBold" />
+                            <TextBlock x:Name="DoneHeader" Text="Done" FontWeight="SemiBold"
+                                       ToolTip="Items you have finished. Drag an item from Intake onto this tab to finish it." />
                         </TabItem.Header>
                         <ListBox x:Name="DoneList" SelectionChanged="OnSelectionChanged" GotKeyboardFocus="OnListFocus"
                                  PreviewMouseLeftButtonDown="OnMouseDown" PreviewMouseMove="OnMouseMove"
@@ -163,7 +165,8 @@
                     <!-- Tickets cleared from the queue: the next day, or at once with the Dev view toggle. -->
                     <TabItem x:Name="TicketsTab">
                         <TabItem.Header>
-                            <TextBlock x:Name="TicketsHeader" Text="Completed tickets" FontWeight="SemiBold" />
+                            <TextBlock x:Name="TicketsHeader" Text="Completed tickets" FontWeight="SemiBold"
+                                       ToolTip="Case numbers cleared from the ticket queue. Copy them one per line, or remove them." />
                         </TabItem.Header>
                         <DockPanel Margin="6">
                             <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6" LastChildFill="False">
@@ -191,7 +194,8 @@
                     <!-- Something that arrived nowhere: type it, then plan it like anything else. -->
                     <TabItem x:Name="CreateTab">
                         <TabItem.Header>
-                            <TextBlock Text="Create" FontWeight="SemiBold" />
+                            <TextBlock Text="Create" FontWeight="SemiBold"
+                                       ToolTip="Make a task of your own for work that did not arrive by mail, Teams or calendar. Then Plan it." />
                         </TabItem.Header>
                         <DockPanel Margin="10">
                             <DockPanel DockPanel.Dock="Bottom" Margin="0,10,0,0" LastChildFill="False">
@@ -221,7 +225,8 @@
                     <!-- Jira tickets from the Jira routine. Read here, planned as rNotice items, never written back to Jira. -->
                     <TabItem x:Name="JiraTab">
                         <TabItem.Header>
-                            <TextBlock x:Name="JiraHeader" Text="Jira" FontWeight="SemiBold" />
+                            <TextBlock x:Name="JiraHeader" Text="Jira" FontWeight="SemiBold"
+                                       ToolTip="Open Jira tickets from your Jira search. Plan them as tasks here. Nothing is written to Jira." />
                         </TabItem.Header>
                         <DockPanel Margin="6">
                             <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
@@ -305,7 +310,8 @@
             <DockPanel Grid.Column="2">
                 <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
                     <TextBlock x:Name="PlannedHeader" DockPanel.Dock="Left" FontSize="15" FontWeight="SemiBold"
-                               VerticalAlignment="Center" Text="Planned" />
+                               VerticalAlignment="Center" Text="Planned"
+                               ToolTip="Your day as a calendar: meetings and planned tasks. Drag an Intake item onto a time to plan it." />
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                         <Button Content="◀" Padding="10,2" Click="OnPrevDay" ToolTip="Previous working day (←)" />
                         <Button Content="Today" Padding="10,2" Margin="4,0" Click="OnToday" />

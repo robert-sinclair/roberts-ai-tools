@@ -10,8 +10,10 @@ public sealed class JiraException(string message) : Exception(message);
 
 /// <summary>
 /// Reads Jira directly with your own API token (0.13.0): the Jira tab's other way in, used in
-/// place of the Jira routine once a token is set. Read only. The only call is the issue search,
-/// and the token goes only to your Atlassian site or Atlassian's API gateway.
+/// place of the Jira routine once a token is set. Read only. The calls are the issue search and,
+/// when the site's search finds no tickets and skips none, a look at the signed-in account (<c>GET /rest/api/3/myself</c>)
+/// to see whether the site accepted the token. The token goes only to your Atlassian site or
+/// Atlassian's API gateway.
 ///
 /// Two kinds of token work:
 /// <list type="bullet">
@@ -22,7 +24,10 @@ public sealed class JiraException(string message) : Exception(message);
 /// public <c>/_edge/tenant_info</c>.</item>
 /// </list>
 /// The site address is tried first. If Jira refuses it (401 or 403), the gateway is tried, and
-/// whichever worked is remembered for next time.
+/// whichever worked is remembered for next time. A scoped token's search at the site address can
+/// come back 200 with no issues, as if anonymous, so an empty answer is checked with the site's
+/// <c>/rest/api/3/myself</c> before it is believed: if the site refuses the token there, the
+/// gateway is tried too.
 /// </summary>
 public sealed class JiraClient(HttpClient http)
 {
@@ -69,7 +74,12 @@ public sealed class JiraClient(HttpClient http)
         try
         {
             var result = await PagesAsync(site, auth, jql, ct);
-            _known = (site, site);
+            // Nothing found: the site may not have accepted the token at all (see above).
+            var check = result.Item1.Count == 0 && result.Item2 == 0 ? await CheckSiteAsync(site, auth, ct) : SiteCheck.Accepted;
+            if (check == SiteCheck.Refused) throw new Refused("Jira's site address did not accept the token.");
+            // Inconclusive: the empty result stands, but the site is not remembered, so the next
+            // refresh checks again and a scoped token is not stuck on an empty answer.
+            if (check == SiteCheck.Accepted) _known = (site, site);
             return result;
         }
         catch (Refused) { }
@@ -126,6 +136,30 @@ public sealed class JiraClient(HttpClient http)
         } while (next is not null && tickets.Count < Jira.MaxTickets);
 
         return (tickets, skipped);
+    }
+
+    private enum SiteCheck { Accepted, Refused, Inconclusive }
+
+    /// <summary>
+    /// Whether the site address accepts this token, from a look at the signed-in account: refused
+    /// on 401 or 403, accepted on a success status, and inconclusive on any other status, a network
+    /// failure or a timeout. An inconclusive check neither sends a classic token to the gateway nor
+    /// turns an empty result into an error. Cancelling still cancels.
+    /// </summary>
+    private async Task<SiteCheck> CheckSiteAsync(string root, AuthenticationHeaderValue auth, CancellationToken ct)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, root + "/rest/api/3/myself");
+        request.Headers.Authorization = auth;
+        request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+        try
+        {
+            using var response = await _http.SendAsync(request, ct);
+            return response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden ? SiteCheck.Refused
+                : response.IsSuccessStatusCode ? SiteCheck.Accepted
+                : SiteCheck.Inconclusive;
+        }
+        catch (HttpRequestException) { return SiteCheck.Inconclusive; }
+        catch (TaskCanceledException) when (!ct.IsCancellationRequested) { return SiteCheck.Inconclusive; }   // a timeout
     }
 
     /// <summary>The site's cloud ID, from its public tenant info. Needed only for a scoped token.</summary>

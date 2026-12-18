@@ -1245,8 +1245,11 @@ internal sealed partial class AgentHost(Application app) : IDisposable
             Plan(id, owner);
             return;
         }
-        Update(id, i => i.Plan(startUtc, _settings.PlanMinutes, _settings.PromoteByDefault,
-            _settings.PromoteByDefault ? _settings.PlanAlertLeadMinutes : 0));
+        // The same rule as the Plan dialog: the calendar default starts a task that is not yet planned,
+        // and a task already planned keeps its own setting, so a drop does not delete its Outlook event.
+        var promote = item.PlannedStartUtc is null ? _settings.PromoteByDefault : item.PromoteToCalendar;
+        Update(id, i => i.Plan(startUtc, _settings.PlanMinutes, promote,
+            promote ? _settings.PlanAlertLeadMinutes : 0));
         Log.Info($"'{item.Title}' planned for {Display.Time(startUtc)}, {_settings.PlanMinutes} min (dropped on the calendar)");
     }
 
@@ -1859,6 +1862,33 @@ internal sealed partial class AgentHost(Application app) : IDisposable
         Log.Info(hide ? "Windows hidden from screen capture" : "Windows visible to screen capture");
     }
 
+    // ── Data sources and calendar writes (tray toggles) ─────────────────────────────────────
+    // Each is read from _settings on every poll tick, so a change applies at once, with no restart.
+
+    public bool MailEnabled => _settings.MailEnabled;
+    public bool TeamsEnabled => _settings.TeamsEnabled;
+    public bool PresenceEnabled => _settings.PresenceEnabled;
+    public bool PromoteByDefault => _settings.PromoteByDefault;
+
+    public void SetMailEnabled(bool on) => SetOption("Reading mail", on, s => s with { MailEnabled = on });
+    public void SetTeamsEnabled(bool on) => SetOption("Reading Teams chats", on, s => s with { TeamsEnabled = on });
+    public void SetPresenceEnabled(bool on) => SetOption("Reading presence", on, s => s with { PresenceEnabled = on });
+    public void SetPromoteByDefault(bool on) => SetOption("Put planned tasks on the calendar by default", on, s => s with { PromoteByDefault = on });
+
+    /// <summary>Saves one changed setting and keeps the new copy only if the file was written.</summary>
+    private void SetOption(string what, bool on, Func<AgentSettings, AgentSettings> change)
+    {
+        var updated = change(_settings);
+        if (!updated.Save())
+        {
+            _tray.Notify("Setting not saved", "settings.json couldn't be read or written. See the log.");
+            return;
+        }
+        _settings = updated;
+        Log.Info($"{what}: {(on ? "on" : "off")}");
+        Changed?.Invoke();
+    }
+
     // ── Ignored senders ─────────────────────────────────────────────────────────────────────
 
     public IReadOnlyList<string> IgnoredSenders => _settings.Rules.IgnoreSenders;
@@ -1904,10 +1934,12 @@ internal sealed partial class AgentHost(Application app) : IDisposable
         Log.Info($"Ignored senders updated: {entries.Count} entr{(entries.Count == 1 ? "y" : "ies")}" +
                  (removed.Count > 0 ? $"; no longer ignoring {string.Join(", ", removed)}" : ""));
 
-        if (removed.Count > 0 && _settings.MailEnabled)
+        if (removed.Count > 0)
         {
+            // Reset even when mail is off: when mail is switched on again, that sender's mail
+            // from the last mailBackfillDays (3 by default) comes back. Older mail does not.
             _store.SetState(MailDeltaKey, null);
-            RefreshNow();
+            if (_settings.MailEnabled) RefreshNow();
         }
         Changed?.Invoke();
     }

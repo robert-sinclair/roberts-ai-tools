@@ -8,8 +8,8 @@ namespace rNotice.Agent;
 /// <summary>
 /// The Jira tab (build step 12). Two ways in:
 /// <list type="bullet">
-/// <item>directly (0.13.0): your email and a Jira API token, set in Dev view. One read-only
-/// search call. Used whenever a token is set.</item>
+/// <item>directly (0.13.0): your email and a Jira API token, set in Dev view. Read only: an
+/// issue search, and a look at your own account when the search finds nothing. Used whenever a token is set.</item>
 /// <item>the Jira routine (routines/ROUTINE-JIRA.md): rNotice → routine → OneDrive → rNotice. A routine of
 /// its own, so the routine that reads Teams chats never has the Atlassian connector.</item>
 /// </list>

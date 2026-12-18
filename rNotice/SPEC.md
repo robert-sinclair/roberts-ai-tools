@@ -187,7 +187,9 @@ First real run: 62 messages over 3 days; 9 meeting messages skipped, 53 into Int
 file: *Dismiss and ignore sender* on a mail item (address, or domain except your own), and an
 *Ignored senders* editor from the tray. Ignoring dismisses that sender's Intake items. Removing
 an entry clears the inbox `deltaLink` so the backfill window is re-read: mail that was skipped
-while ignored comes back, quietly, and dismissed items stay dismissed. This makes
+while ignored comes back, quietly, and dismissed items stay dismissed. This also holds with
+*Read my mail* switched off: the reset still happens, and the mail comes back when mail is
+switched on again. This makes
 `settings.json` app-written at runtime, so a file that fails to load is never overwritten.
 
 **Salesforce case links (0.5.1, 2026-10-23).** Mail whose subject or excerpt names a case
@@ -750,7 +752,8 @@ What else the spike showed:
 **As built (0.7.0, step 8).** Where this differs from the design below, this wins.
 
 - **Where you choose it.** The Plan dialog has **Put it on my Outlook calendar**, ticked by
-  default (`promoteByDefault`). Dragging a task onto the day view uses the same default.
+  default (`promoteByDefault`). Dragging a task onto the day view uses the same default for a task with no planned time,
+  and keeps the setting of one already planned with a time.
   Right-click a planned task for **Add to Outlook calendar** or **Remove from Outlook
   calendar…**; removing confirms, names the event, and leaves the task planned.
 - **The event.** Subject is the task title. Body is the snippet plus a footer with the item id.
@@ -1010,7 +1013,7 @@ off than the original plan.
 tools — Robert found he couldn't capture the meeting alert to show it. So exclusion works for
 local capture. Teams is still unchecked. Because that also blocks legitimate screenshots, there
 is now a switch: **Tray → Hide from screen capture** (`hideFromCapture`, default on), applied to
-every open rNotice window at once.
+every open rNotice window at once, except the Ticket queue window, which is never excluded.
 
 ### Toast (`toast`)
 
@@ -1710,15 +1713,19 @@ routine was never set up, and a direct read is simpler.
 - **Setup:** tray → Dev view → **Jira**: your Atlassian email and an API token from
   id.atlassian.com. **Save and check** stores both encrypted with DPAPI and reads the filter once,
   so a wrong token shows at once. A scoped token with only `read:jira-work` is enough.
-- **The call:** one, the issue search (`POST /rest/api/3/search/jql`), with Basic auth, 100 per
-  page, up to 200 tickets. A classic token works at the site address. A scoped token only works
-  through Atlassian's gateway (`api.atlassian.com/ex/jira/<cloudId>`), so if the site refuses
-  (401/403), rNotice reads the cloud ID from the site's public `/_edge/tenant_info` and tries
-  the gateway. Whichever works is remembered.
+- **The calls:** the issue search (`POST /rest/api/3/search/jql`), with Basic auth, 100 per
+  page, up to 200 tickets; and, only when the site's search finds no tickets and skips none, one look at the
+  signed-in account (`GET /rest/api/3/myself`) to see whether the site accepted the token. A classic
+  token works at the site address. A scoped token only works through Atlassian's gateway
+  (`api.atlassian.com/ex/jira/<cloudId>`), so if the site refuses (401/403) on the search or on that
+  look, rNotice reads the cloud ID from the site's public `/_edge/tenant_info` and tries the
+  gateway. Whichever works is remembered. If the look is inconclusive (a network failure, a
+  timeout, or any status other than success, 401 or 403), the empty result stands and nothing is
+  remembered, so the next refresh checks again.
 - **Where the token goes:** only to an `https://….atlassian.net` site and the gateway. The site
   comes from `jiraUrl` and is checked before anything is sent.
 - **When:** as before, only when you open the tab or press Refresh. With a token, the list goes
-  stale after 5 minutes rather than 30, since a read is one quick call. No background polling.
+  stale after 5 minutes rather than 30, since a read is a quick call or two. No background polling.
 - **Read only:** nothing is written to Jira, as for the routine.
 - **IT:** this is a new read from Robert's machine. It's his own token, read-only, for one filter.
 - The **Jira routine** stays as the fallback and is used only when no token is set.
